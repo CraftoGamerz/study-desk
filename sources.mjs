@@ -10,7 +10,7 @@ async function readJson(p,fallback){try{return JSON.parse(await fs.readFile(p,'u
 async function atomic(p,data){const temp=p+'.tmp';await fs.writeFile(temp,JSON.stringify(data,null,2));await fs.rename(temp,p);}
 export async function createSourceManager(app,dir,base,owner=true){
  const config=path.join(dir,'sources.json'),attachmentsFile=path.join(dir,'attachments.json'),cacheDir=path.join(dir,'catalogs'),portableDir=path.join(app,'portable-content');
- await fs.mkdir(cacheDir,{recursive:true});let sources=await readJson(config,[]),attachments=await readJson(attachmentsFile,{}),cache={};let busy=false;
+ await fs.mkdir(cacheDir,{recursive:true});let sources=await readJson(config,[]),attachments=await readJson(attachmentsFile,{}),cache={};let operations=Promise.resolve();
  const portable=!owner?[]:await readJson(path.join(portableDir,'sources.json'),[]),portableById=new Map(portable.filter(s=>/^[a-f0-9]{16}$/.test(s.id)&&typeof s.path==='string'&&within(path.resolve(app),path.resolve(app,s.path))&&(!s.cache||within(path.resolve(app),path.resolve(app,s.cache)))).map(s=>[s.id,s]));
  for(const s of portable){if(!sources.some(x=>x.id===s.id))sources.push({...s,path:path.resolve(app,s.path)});}
  for(const s of sources){
@@ -29,7 +29,11 @@ export async function createSourceManager(app,dir,base,owner=true){
  }
  function combined(){const c={...base,workbooks:[...base.workbooks],pdfs:[...base.pdfs],files:{...base.files},warnings:[...base.warnings]};for(const s of sources){const x=cache[s.id];if(!x)continue;c.workbooks.push(...x.workbooks.map(b=>({...b,sourceId:s.id})));c.pdfs.push(...x.pdfs.map(p=>({...p,sourceId:s.id})));Object.assign(c.files,Object.fromEntries(Object.entries(x.files).map(([id,f])=>[id,{...f,collection:s.collection}])));c.warnings.push(...x.warnings.map(w=>s.label+': '+w));}for(const [id,f] of Object.entries(attachments))if(sources.some(s=>s.id===f.sourceId))c.files[id]=f;return c;}
  const list=()=>sources.map(s=>({...s,files:Object.keys(cache[s.id]?.files||{}).length,workbooks:cache[s.id]?.workbooks?.length||0,pdfs:cache[s.id]?.pdfs?.length||0,warnings:cache[s.id]?.warnings||[],indexedAt:cache[s.id]?.generatedAt||null}));
- async function locked(fn){if(busy){const e=Error('Another folder operation is running. Please wait.');e.status=409;throw e;}busy=true;try{return await fn();}finally{busy=false;}}
+ function locked(fn){
+  const job=operations.then(fn);
+  operations=job.catch(()=>{});
+  return job;
+ }
  async function scan(source){
   const input=path.join(cacheDir,source.id+'-request.json'),output=path.join(cacheDir,source.id+'-scan.json');await fs.writeFile(input,JSON.stringify(source));
   const bundled='python';let python=process.env.STUDY_PYTHON;

@@ -1,0 +1,22 @@
+.desk-entry{display:grid;min-height:100dvh;place-items:center;padding:24px;background:light-dark(#f3f4f6,#121315);color-scheme:light dark}
+.desk-entry form.panel{width:min(100%,390px);padding:clamp(22px,5vw,36px);border-radius:20px;box-shadow:0 16px 46px #0001}
+.desk-wordmark,.cloud-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.desk-wordmark{font-size:16px;font-weight:650;letter-spacing:-.03em;margin-bottom:12px}
+.desk-entry h2,.desk-cloud h2,.desk-entry p,.desk-cloud p{margin:0}
+.desk-entry h2{font-size:26px;letter-spacing:-.04em}
+.desk-entry p{font-size:14px;line-height:1.45;opacity:.82}
+.desk-entry label{display:grid;gap:7px;font-size:14px;font-weight:550}
+.desk-entry input,.desk-entry .button{min-height:44px;width:100%;border-radius:10px}
+.desk-entry input:focus-visible,.desk-cloud summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.desk-entry .text-button{justify-self:center}
+.desk-cloud{display:flex;flex-direction:column;gap:16px;align-items:stretch}
+.desk-cloud .cloud-title h2{flex:1}
+.desk-cloud>label{display:flex;align-items:center;gap:10px;font-size:14px}
+.desk-cloud summary{cursor:pointer;font-weight:600;padding:12px 0;border-top:1px solid #8884}
+.desk-cloud input[hidden]{display:none!important}
+.desk-cloud select{width:auto;flex:1}
+
+.desk-entry form.panel{color-scheme:light;background:#fff!important;color:#151719!important}
+.desk-entry form.panel h2{margin-bottom:0!important}
+.desk-entry form.panel input{background:#fafafb!important;color:#151719!important;border:1px solid #d4d7dc!important}
+.desk-entry form.panel .text-button{color:#34383d!important}

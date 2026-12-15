@@ -1,3 +1,5 @@
+import {Cloud,RefreshCw,Upload} from 'lucide-react';
+import './account.css';
 import React,{useEffect,useState} from 'react';
 import {createClient} from '@supabase/supabase-js';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -9,17 +11,34 @@ export function linkProfile(id){
   return (await response.json()).value;
  }
  const storage={getItem:k=>session('get',k),setItem:(k,v)=>session('set',k,v),removeItem:k=>session('remove',k)};
- client=url&&key?createClient(url,key,{auth:{storage,storageKey:'desk-'+id,detectSessionInUrl:false}}):null;
+ client=import.meta.env.VITE_INDIVIDUAL_SHARING==='true'&&url&&key?createClient(url,key,{auth:{storage,storageKey:'desk-'+id,detectSessionInUrl:false}}):null;
  bucket=client?.storage.from('desk-private');
 }
 
 const unwrap=({data,error})=>{if(error)throw error;return data};
+let info={},busy=false;
+function announce(){window.dispatchEvent(new Event('desk-library'))}
+async function sync(file,sem){
+ if(busy)return;
+ busy=true;announce();
+ try{
+  const res=await fetch('/api/library-sync'+(file?'?file='+encodeURIComponent(sem+'/'+file.name):''),{method:'POST',body:file});
+  const result=await res.json();
+  if(!res.ok)throw Error(result.error);
+  info=result;
+  if(result.added)window.dispatchEvent(new Event('study-catalog-refresh'));
+ }catch(e){info={...info,error:e.message}}
+ finally{busy=false;announce()}
+}
 const noticeKey=()=> 'deskNotify-'+window.deskName;
 const repo='CraftoGamerz/study-desk';
 export function Notices(){
  const [commit,set]=useState('');
  useEffect(()=>{
 
+  const auto=()=>{if(!document.hidden&&localStorage[noticeKey()+'-auto']!=='off')sync()};
+  auto();const poll=setInterval(auto,180000);
+  document.addEventListener('visibilitychange',auto);
   async function check(){
    if(localStorage[noticeKey()]!=='yes'){set('');return}
    try{
@@ -32,13 +51,13 @@ export function Notices(){
    }catch{}
   }
   check();const timer=setInterval(check,900000);window.addEventListener('desk-check',check);
-  return ()=>{clearInterval(timer);window.removeEventListener('desk-check',check)};
+  return ()=>{clearInterval(timer);clearInterval(poll);document.removeEventListener('visibilitychange',auto);window.removeEventListener('desk-check',check)};
  },[]);
  return commit?<aside role="status" className="panel" style={{position:'fixed',bottom:24,right:24,zIndex:1000}}>
  <a href={'https://github.com/'+repo+'/commit/'+commit} target="_blank" rel="noreferrer">Study Desk update · View changes ↗</a>
  <button aria-label="Dismiss update" onClick={()=>{localStorage[noticeKey()+"-seen"]=commit;set('')}}>×</button></aside>:null;
 }
-export default function Sharing(){
+function IndividualSharing(){
  const [user,setUser]=useState(),[sem,choose]=useState('4'),[recipient,type]=useState(''),[files,list]=useState([]),[grants,show]=useState([]),[busy,wait]=useState(false),[message,say]=useState('');
  useEffect(()=>{
   if(!client)return;
@@ -68,9 +87,7 @@ export default function Sharing(){
   if(!res.ok)throw Error((await res.json()).error);
   window.dispatchEvent(new Event('study-catalog-refresh'));return 'Added to '+('Semester '+sem);
  }
- return <section className="panel"><h2>Sharing & updates</h2>
- <label><input type="checkbox" defaultChecked={localStorage[noticeKey()]==='yes'} onChange={e=>{localStorage[noticeKey()]=e.target.checked?'yes':'no';window.dispatchEvent(new Event('desk-check'))}}/> Notify me of new GitHub commits</label>
- <hr/><fieldset disabled={busy} style={{border:0,padding:0,minWidth:0,display:'grid',gap:12}}>
+ return <section><hr/><fieldset disabled={busy} style={{border:0,padding:0,minWidth:0,display:'grid',gap:12}}>
  {!client?<p>Cloud sharing is unconfigured. Local folders are available.</p>:!user?<button className="button secondary" onClick={()=>run(async()=>{unwrap(await client.auth.signInAnonymously())})}>Connect private cloud ID</button>:<>
  <div>Cloud ID · {user.id.slice(0,8)} <button className="text-button" onClick={()=>run(async()=>{if(confirm('Disconnect permanently? This anonymous cloud ID cannot be recovered.'))unwrap(await client.auth.signOut({scope:'local'}))})}>Disconnect</button></div>
  <button className="button secondary" onClick={()=>run(async()=>{await navigator.clipboard.writeText(user.id);return 'Account ID copied'})}>Copy my account ID</button>
@@ -90,4 +107,21 @@ export default function Sharing(){
  {!files.length&&!busy&&<small>No files listed.</small>}
  {files.map(f=><div key={f.path} style={{overflowWrap:'anywhere'}}>{f.name} · {f.owner===user.id?'Mine':f.owner.slice(0,8)} <button className="text-button" onClick={()=>run(()=>save(f))}>Sync local copy</button> {f.owner===user.id&&<button className="text-button" onClick={()=>{if(confirm('Remove '+f.name+' from the cloud?'))run(async()=>{unwrap(await bucket.remove([f.path]));await refresh()})}}>Remove</button>}</div>)}
  </>}</fieldset><p role="status">{busy?'Connecting…':message}</p></section>
+}
+
+export default function Sharing(){
+ const [,redraw]=useState(0),[sem,setSem]=useState('4');
+ useEffect(()=>{const update=()=>redraw(x=>x+1);window.addEventListener('desk-library',update);return()=>window.removeEventListener('desk-library',update)},[]);
+ return <section className="panel desk-cloud">
+ <div className="cloud-title"><Cloud size={22}/><h2>Source library</h2>
+ <button className="button secondary" aria-label="Sync now" title="Sync now" disabled={busy} onClick={()=>sync()}><RefreshCw size={17}/></button></div>
+ <p role="status" className="small muted">{busy?'Checking library…':info.error|| (info.connected?info.count+' files · Checked '+new Date(info.checked).toLocaleTimeString():'Local folders only')}</p>
+ <label><input type="checkbox" defaultChecked={localStorage[noticeKey()+'-auto']!=='off'} onChange={e=>{localStorage[noticeKey()+'-auto']=e.target.checked?'on':'off';if(e.target.checked)sync()}}/> Sync new files automatically</label>
+  <label><input type="checkbox" defaultChecked={localStorage[noticeKey()]==='yes'} onChange={e=>{localStorage[noticeKey()]=e.target.checked?'yes':'no';window.dispatchEvent(new Event('desk-check'))}}/> Notify me of new GitHub commits</label>
+
+ {info.publish&&<details><summary>Publish a source</summary>
+ <div className="cloud-title"><select aria-label="Publish to semester" value={sem} onChange={e=>setSem(e.target.value)}>{[1,2,3,4,5,6,7,8].map(i=><option key={i} value={i}>Semester {i}</option>)}</select>
+ <button type="button" className="button secondary" disabled={busy} onClick={()=>document.getElementById('desk-source-upload').click()}><Upload size={16}/> Choose file</button><input id="desk-source-upload" type="file" hidden disabled={busy} accept=".pdf,.xlsx" onChange={e=>{const file=e.target.files[0];e.target.value='';if(file&&confirm('Publish '+file.name+' to all linked profiles for Semester '+sem+'? Only share clean files.'))sync(file,sem)}}/></div></details>}
+ {client&&import.meta.env.VITE_INDIVIDUAL_SHARING==='true'&&<details><summary>Individual access</summary><IndividualSharing/></details>}
+ </section>
 }

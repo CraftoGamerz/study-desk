@@ -1,3 +1,4 @@
+import {library} from './library.mjs';
 import {profiles} from './profiles.mjs';
 import {createOcrService} from './ocr.mjs';
 import {ensureProductionBuild} from './scripts/ensure-build.mjs';
@@ -113,7 +114,15 @@ let writeQueue=Promise.resolve();
 const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>state,resolveFile:book=>sourceManager.resolve(catalog.files[book.fileId],root),onCatalog:refreshCatalog,applyFields:fields=>{const job=writeQueue.then(async()=>{const before=state,next=applyExcelFields(state,catalog,fields);next.revision=state.revision+1;validState(next);await persist(next);state=next;if(process.env.STUDY_SYNC!=='0')await sync.queue(before,next);});writeQueue=job.catch(()=>{});return job;}});
 
 
+ const librarySync=await library({app,dir,owner,manager:sourceManager,refresh:refreshCatalog});
  return async(req,res,url,localOrigin)=>{
+  if(url.pathname==='/api/library-sync'){
+   if(!localOrigin||req.method!=='POST'||req.headers['x-desk-id']!==id)return json(res,403,{error:'Sign in first.'});
+   if(!librarySync)return json(res,200,{connected:false});
+   const file=url.searchParams.get('file');
+   try{return json(res,200,await librarySync(file,file?await body(req,52428800):null))}
+   catch(e){return json(res,400,{error:e.message})}
+  }
   if(url.pathname==='/api/cloud-session'){
    if(!localOrigin||req.method!=='POST'||req.headers['x-desk-id']!==id)return json(res,403,{error:'Profile required.'});
    const input=JSON.parse((await body(req,65536)).toString());
@@ -156,6 +165,9 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
   if(url.pathname==='/api/sources'&&req.method==='GET')return json(res,200,{sources:sourceManager.list(),defaultAssignmentPath:path.join(root,'Assignment')});
   if(url.pathname==='/api/sources'&&req.method==='POST'){
    try{const input=JSON.parse((await body(req)).toString('utf8'));const real=await fsp.realpath(input.path);
+   const privateFolder=path.dirname(path.resolve(process.env.STUDY_LIBRARY_CONFIG||path.join(app,'../Credentials/desk-library.json')));
+   const privateRel=path.relative(privateFolder,real);
+   if(!privateRel||(!privateRel.startsWith('..'+path.sep)&&!path.isAbsolute(privateRel))||privateFolder.startsWith(real+path.sep))throw Error('Select a study folder outside the credentials directory.');
    const rel=path.relative(path.resolve(baseDir),real);
    if(!rel||(!rel.startsWith('..'+path.sep)&&!path.isAbsolute(rel))||path.resolve(baseDir).startsWith(real+path.sep))throw Error('Select a folder outside private account storage.');
    await sourceManager.add(input);refreshCatalog();return json(res,200,{sources:sourceManager.list()});}catch(e){return json(res,e.status||400,{error:e.message});}

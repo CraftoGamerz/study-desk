@@ -29,3 +29,25 @@ test('recommendations use deadlines, time left and current syllabus',()=>{
  s.preferences.feedOrder='syllabus';assert.equal(first(),'0');
  s.preferences.feedOrder='finish';assert.equal(first(),'1');
 });
+import {library} from '../library.mjs';
+import fs from 'node:fs/promises';
+test('new PDF appears once without replacing personal workbook changes',async()=>{
+ const root=await fs.mkdtemp(path.join(tmpdir(),'library-test-'));
+ const app=path.join(root,'app'),dir=path.join(root,'profile');
+ await fs.mkdir(path.join(root,'Credentials'));
+ await fs.writeFile(path.join(root,'Credentials/desk-library.json'),JSON.stringify({url:'https://example.supabase.co/functions/v1/desk-library',read:'test'}));
+ const files=['4/Example.xlsx'],folders=[];
+ const manager={list:()=>folders,add:s=>folders.push(s),refresh:()=>{}};
+ const pull=await library({app,dir,owner:false,manager,refresh(){},request:async url=>{
+  const file=url.searchParams.get('file');
+  return file?new Response(file.endsWith('pdf')?'%PDF-example':'PKexample'):Response.json(files);
+ }});
+ assert.equal((await pull()).added,1);
+ const book=path.join(dir,'sheets/4/Example.xlsx');
+ await fs.writeFile(book,'edited');
+ files.push('4/New.pdf','4/../invalid.pdf');
+ assert.equal((await pull()).added,1);
+ assert.equal((await pull()).added,0);
+ assert.equal(await fs.readFile(book,'utf8'),'edited');
+ assert.equal(folders.length,1);
+});

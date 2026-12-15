@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import {BookOpen} from 'lucide-react';
 import {linkProfile} from './Sharing.jsx';
 const request=window.fetch.bind(window);
 export async function signOut(){
@@ -30,13 +31,13 @@ export default function Profile({children}){
  }
  useEffect(()=>{load()},[]);
  if(profile?.id)return children;
- return <main style={{maxWidth:430,margin:'10vh auto',padding:20}}>
+ return <main className='desk-entry'>
  <form className="panel" style={{display:'grid',gap:16}} onSubmit={e=>{e.preventDefault();load({...Object.fromEntries(new FormData(e.currentTarget)),action:create?'create':'login'})}}>
- <h1>Study Desk</h1>
- <h2>{create?'Create local account':'Sign in on this computer'}</h2>
- {profile?.first&&<p>The first account keeps this installation’s existing study history. Additional accounts start fresh.</p>}
+ <div className="desk-wordmark"><BookOpen size={21}/>Study Desk</div>
+ <h2>{create?'Create local account':'Sign in'}</h2>
+ {profile?.first&&<p>This first profile will keep your existing study history.</p>}
  <label>Username<input required name="name" autoComplete="username" minLength={2} maxLength={40}/></label>
- <label>Password<input required type="password" name="password" autoComplete={create?'new-password':'current-password'} minLength={8} maxLength={256}/></label>
+ <label>Password<input placeholder={create?"At least 8 characters":""} required type="password" name="password" autoComplete={create?'new-password':'current-password'} minLength={8} maxLength={256}/></label>
  {error&&<p role="alert">{error}</p>}
  <button className="button primary" disabled={busy}>{busy?'Please wait…':create?'Create account':'Sign in'}</button>
  {!profile?.first&&<button className="text-button" type="button" onClick={()=>{say('');toggle(!create)}}>{create?'Back to sign in':'Create a local account'}</button>}

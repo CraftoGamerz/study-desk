@@ -1,6 +1,6 @@
 # Study Desk
 
-Use Node 24 or newer and Python 3.11–3.14. On Windows run Start Study Desk.cmd, then open 127.0.0.1 on port 5173. Alternatively install requirements.txt, run npm ci, npm run build and npm start. Run npm test for local tests.
+Use Node 24 or newer and Python 3.11â€“3.14. On Windows run Start Study Desk.cmd, then open 127.0.0.1 on port 5173. Alternatively install requirements.txt, run npm ci, npm run build and npm start. Run npm test for local tests.
 
 ## Local profiles
 
@@ -8,11 +8,15 @@ Create a username and password on this computer. Profiles separate study progres
 
 ## Sources
 
-A new checkout has no personal materials. In Connected folders, select a folder containing PDFs or XLSX files, assign its semester and refresh it after adding files. Use separate workbook copies per learner because workbook sync can write progress. For fresh profiles, place clean masters in the ignored templates folder before signup. Name them Semester 4.xlsx and so on. The app copies them once per new profile. Use one worksheet per subject with a header row containing Module, Syllabus topic group, Study status, Video — click to watch, Channel, Views at check and Duration. Put the video hyperlink on its title. Use minutes and seconds for duration.
+A new checkout has no personal materials. In Connected folders, select a folder containing PDFs or XLSX files, assign its semester and refresh it after adding files. Use separate workbook copies per learner because workbook sync can write progress. For fresh profiles, place clean masters in the ignored templates folder before signup. Name them Semester 4.xlsx and so on. The app copies them once per new profile. Use one worksheet per subject with a header row containing Module, Syllabus topic group, Study status, Video â€” click to watch, Channel, Views at check and Duration. Put the video hyperlink on its title. Use minutes and seconds for duration.
 
-## Optional sharing
+## Private library
 
-Review and apply the migration under supabase/migrations to a dedicated project. Enable anonymous sign-ins with appropriate abuse limits. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local and rebuild. Never include privileged keys. Settings lets each local account connect its own cloud ID. Copy the recipient ID and grant read access for a semester. Only upload reviewed, clean files. Refresh shared files and choose Sync local copy for new items. Existing differing files are protected. Name new editions separately. Revocation stops future downloads. It cannot recall downloaded copies. Anonymous identities depend on the local session and have no password recovery. No personal progress is automatically uploaded.
+This checkout contains no project credentials or study resources. A library administrator can configure the server with STUDY_LIBRARY_CONFIG pointing to a private JSON file outside the source tree. It holds url (the deployed desk-library endpoint) and read (a 32-byte random hex token). Only the publisher installation receives a separate write token. Never distribute that file or put credentials in version control.
+
+Apply both migrations in order. Deploy the Edge Function with the SHA-256 hex digests of the separate random tokens substituted for the two placeholders at deployment time. The function authenticates requests with the library key. No Google or anonymous account is needed. Restrict access to trusted installations. Rotate keys by redeploying and updating the local configuration.
+
+Settings → Source library checks for new PDF and XLSX files on sign-in, on returning to the tab and every three minutes while visible. Each profile gets a local copy. A different edition needs a different filename. Existing edits are preserved. Progress and private folders do not upload. Publishers can add reviewed files in Settings. The first profile of the original installation retains its existing worksheets.
 
 ## Updates
 
