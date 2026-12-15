@@ -29,13 +29,36 @@ function lessons(catalog){
   if(/^(career plan|mock practice|resource updates|practice summary)$/i.test(row.sheetName)||row.maxMarks!=null)continue;
   const key=videoKey(primaryVideo(row));if(!key)continue;
   if(!groups.has(row.sheetId))groups.set(row.sheetId,new Map());
-  const group=groups.get(row.sheetId);if(group.has(key))continue;
+  const group=groups.get(row.sheetId);
   const field=pattern=>row.cells.find(c=>pattern.test(row.headers?.[c.column]))?.value;
   const time=String(field(/^duration/i)||'');
   const duration=/^(?:\d+:){1,2}\d{2}$/.test(time)?time.split(':').reduce((t,v)=>t*60+Number(v),0):0;
-  group.set(key,{row,key,index:group.size,duration,title:field(/^video [—-]/i)||row.title,channel:field(/^channel/i)});
+  const existing=group.get(key);
+  const entry={row,key,index:existing?.index??group.size,duration,title:field(/^video [—-]/i)||row.title,channel:field(/^channel/i)};
+  if(existing)existing.variants.push(entry);
+  else group.set(key,{...entry,variants:[entry]});
  }
  const result=Array.from(groups.values(),g=>Array.from(g.values()));cache.set(catalog,result);return result;
+}
+const moduleName=e=>String(e.row.module??'').trim()||'Other';
+export function moduleSubjects(catalog,scope,mode){
+ return lessons(catalog).filter(([e])=>e.row.collection===scope&&isLab(e.row)===(mode==='labs')).map(entries=>{
+  const {sheetId:id,sheetName:title}=entries[0].row;
+  const modules=[...new Set(entries.flatMap(e=>e.variants.map(moduleName)))];
+  return {id,title,modules};
+ });
+}
+export const holdKey=(scope,mode)=>JSON.stringify([scope,mode]);
+export function setModules(state,subjects,scope,mode,id,allowed){
+ const prefs=state.preferences||{},moduleHolds={...prefs.moduleHolds},moduleBypass={...prefs.moduleBypass};
+ for(const subject of subjects){
+  if(id&&id!==subject.id)continue;
+  const values=subject.modules.filter(m=>allowed?.includes(m));
+  if(!allowed||values.length===subject.modules.length)delete moduleHolds[subject.id];
+  else moduleHolds[subject.id]=values;
+ }
+ delete moduleBypass[holdKey(scope,mode)];
+ return {...state,preferences:{...prefs,moduleHolds,moduleBypass}};
 }
 export function subjectQueues(catalog,state,scope,mode='classes',playing=null){
  const date=today(),week=addDays(date,7),playingKey=playing&&videoKey(primaryVideo(playing));
@@ -43,15 +66,17 @@ export function subjectQueues(catalog,state,scope,mode='classes',playing=null){
  for(const entries of lessons(catalog)){
   const {sheetName:title,sheetId:id,collection}=entries[0].row;
   if(collection!==scope||isLab(entries[0].row)!==(mode==='labs'))continue;
+  const allowed=state.preferences?.moduleBypass?.[holdKey(scope,mode)]?undefined:state.preferences?.moduleHolds?.[id];
   const deadlines=[...(state.plans||[]).filter(x=>x.sourceType==='sheet'&&x.sourceId===id).map(x=>x.deadline),
     ...(state.assignments||[]).filter(x=>!x.archived&&x.status!=='submitted'&&x.collection===scope&&x.subject?.trim().toLowerCase()===title.toLowerCase()).map(x=>x.dueDate)];
   const deadline=deadlines.filter(d=>d&&d<=week).sort()[0];
   const choices=[],total=entries.length,at=entries.findIndex(e=>e.key===playingKey);
   let done=0;
-  for(const e of entries){
-   const p=state.progress[e.row.id]||{};
+  for(const entry of entries){
+   const e=Array.isArray(allowed)?entry.variants.find(v=>allowed.includes(moduleName(v))):entry;
+   const p=state.progress[(e||entry).row.id]||{};
    if(['done','revise'].includes(p.status)||p.revisedAt){done++;continue;}
-   if(e.key===playingKey)continue;
+   if(!e||e.key===playingKey)continue;
    const record=state.videoStudy?.videos?.[e.key],duration=record?.duration||e.duration;
    const remaining=Math.max(0,Math.ceil(duration-coverage(record)));
    if(feedMinutes&&(!duration||remaining>feedMinutes*60))continue;

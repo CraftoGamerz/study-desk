@@ -1,0 +1,18 @@
+.module-dialog{border:0;border-radius:18px;padding:0;width:min(432px,92vw);max-height:88dvh;overflow:auto;color:#202123;background:#fff;box-shadow:0 20px 80px #0003}
+:root[data-theme=dark] .module-dialog{background:#1c1d1f;color:#f2f3f5;color-scheme:dark}
+.module-dialog::backdrop{background:#06080c70;backdrop-filter:blur(3px)}
+.hold-content{padding:22px;display:grid;gap:16px;font-size:14px}
+.hold-content h2{margin:3px 0 0;font-size:21px}
+.hold-content small{font-size:13px;opacity:.76;line-height:1.5}
+.hold-header,.hold-range,.hold-chips{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.hold-chips{justify-content:flex-start}
+.hold-range{align-items:flex-end}
+.hold-range label{flex:1;min-width:62px;display:grid;gap:5px}
+:root:root .app-shell .module-dialog select{width:100%!important;max-width:100%!important;min-width:0;height:39px!important;min-height:0;border-radius:9px!important;padding-inline:10px!important;font-size:14px}
+:root:root .app-shell .module-dialog .hold-chips button{height:40px;min-width:42px;padding:0 12px;background:transparent!important;color:inherit!important;border:1px solid #8886!important;border-radius:10px;box-shadow:none!important;font-weight:600}
+:root:root .app-shell .module-dialog .hold-chips button[aria-pressed=true]{background:#25272b!important;color:white!important;border-color:transparent!important}
+:root:root[data-theme=dark] .app-shell .module-dialog .hold-chips button[aria-pressed=true]{background:#eceef0!important;color:#161719!important}
+:root:root .app-shell .hold-content .text-button,.hold-open,.hold-toggle{display:inline-flex;gap:7px;align-items:center;white-space:nowrap}
+.hold-bottom{border-top:1px solid #8884;padding-top:14px}
+.hold-open b{background:#8883;font-size:12px;border-radius:99px;padding:1px 6px}
+@media(prefers-reduced-motion:no-preference){.module-dialog[open]{animation:hold-in .14s ease-out}@keyframes hold-in{from{opacity:.2;transform:translateY(5px)}}}
