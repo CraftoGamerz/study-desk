@@ -9,10 +9,10 @@ export default function PdfDrawer({pdf,page,setPage,onClose,catalog,state,update
  useEffect(()=>{
   const previous=document.activeElement;
   box.current?.focus({preventScroll:true});
-  const close=e=>{if(e.key==='Escape')onClose();};
+  const close=e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!document.fullscreenElement&&!document.querySelector('dialog[open]')){if(full)setFull(false);else onClose();}};
   window.addEventListener('keydown',close);
   return()=>{window.removeEventListener('keydown',close);previous?.focus?.({preventScroll:true});};
- },[pdf.id]);
+ },[pdf.id,full]);
  const route=new URLSearchParams({pdf:pdf.id,page:String(page)});
  return <aside ref={box} tabIndex={-1} className={'pdf-study-drawer'+(full?' pdf-expanded':'')} role='dialog' aria-label={'Reading '+pdf.title}>
   <div className='drawer-heading material-drawer-heading'>

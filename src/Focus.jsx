@@ -2,12 +2,12 @@ import {DateInput} from './fields.jsx';
 import React,{useEffect,useState} from 'react';
 import {Play,Pause,RotateCcw,Check,Plus,Trash2} from 'lucide-react';
 import {today} from './model.mjs';
-const initial=()=>{const fallback={duration:25,remaining:1500,end:null,label:''};try{const v=JSON.parse(localStorage.getItem('study-desk-timer-'+window.deskName));return v&&[15,25,45,60].includes(v.duration)&&Number.isFinite(v.remaining)&&v.remaining>=0&&v.remaining<=v.duration*60&&(v.end===null||Number.isFinite(v.end))&&typeof v.label==='string'?v:fallback;}catch{return fallback;}};
+const initial=()=>{const fallback={duration:25,remaining:1500,end:null,label:''};try{const v=JSON.parse(localStorage.getItem('study-desk-timer-'+window.deskId));return v&&[15,25,45,60].includes(v.duration)&&Number.isFinite(v.remaining)&&v.remaining>=0&&v.remaining<=v.duration*60&&(v.end===null||Number.isFinite(v.end))&&typeof v.label==='string'?v:fallback;}catch{return fallback;}};
 export default function Focus({state,update,visible}){
  const [timer,setTimer]=useState(initial),[now,setNow]=useState(Date.now()),[message,setMessage]=useState(''),[manual,setManual]=useState({date:today(),minutes:25,label:''});
  const remaining=timer.end?Math.max(0,Math.ceil((timer.end-now)/1000)):timer.remaining;
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),500);return()=>clearInterval(t);},[]);
- useEffect(()=>{try{localStorage.setItem('study-desk-timer-'+window.deskName,JSON.stringify(timer));}catch{}},[timer]);
+ useEffect(()=>{try{localStorage.setItem('study-desk-timer-'+window.deskId,JSON.stringify(timer));}catch{}},[timer]);
  useEffect(()=>{if(timer.end&&remaining===0){setTimer(t=>({...t,end:null,remaining:0}));setMessage('Session complete. Log it when you are ready.');}},[remaining,timer.end]);
  const log=(minutes,label,date=today())=>{if(!Number.isFinite(minutes)||minutes<=0||minutes>1440)return;update(s=>({...s,sessions:[...s.sessions,{id:crypto.randomUUID(),date,minutes,label:label.trim()||'Independent study'}]}));setMessage(`${minutes} minutes added to your study history.`);};
  const reset=()=>setTimer(t=>({...t,end:null,remaining:t.duration*60}));

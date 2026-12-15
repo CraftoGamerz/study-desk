@@ -12,9 +12,16 @@ export default function Profile({children}){
   wait(true);say('');
   try{
    const response=await request('/api/profile',input?{method:'POST',body:JSON.stringify(input)}:{});
-   const data=await response.json();if(!response.ok)throw Error(data.error);
+   const data=await response.json();if(!response.ok)throw Error(data.error||'Session check failed');
    if(data.id){
-    window.deskName=data.name;
+    window.deskName=data.name;window.deskId=data.id;
+    for(const prefix of ['study-desk-timer-','density-','deskNotify-']){
+     for(const suffix of prefix==='deskNotify-'?['','-auto','-seen']:['']){
+      const old=prefix+data.name+suffix,next=prefix+data.id+suffix;
+      if(input?.action!=='create'&&localStorage[old]!=null&&localStorage[next]==null)localStorage[next]=localStorage[old];
+      if(old!==next)localStorage.removeItem(old);
+     }
+    }
     window.fetch=async(resource,options={})=>{
      const dest=new URL(resource.url||resource,location.href);
      if(dest.origin!==location.origin||!dest.pathname.startsWith('/api/'))return request(resource,options);
@@ -30,7 +37,11 @@ export default function Profile({children}){
   }catch(e){say(e.message)}finally{wait(false)}
  }
  useEffect(()=>{load()},[]);
- if(profile?.id)return children;
+ if(!profile){
+  if(!error)return null;
+  return <main className="startup"><p role="alert">Couldn’t check your session.</p><button className="button primary" onClick={()=>load()}>Try again</button></main>;
+ }
+ if(profile.id)return children;
  return <main className='desk-entry'>
  <form className="panel" style={{display:'grid',gap:16}} onSubmit={e=>{e.preventDefault();load({...Object.fromEntries(new FormData(e.currentTarget)),action:create?'create':'login'})}}>
  <div className="desk-wordmark"><BookOpen size={21}/>Study Desk</div>

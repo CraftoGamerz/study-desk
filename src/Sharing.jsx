@@ -30,7 +30,7 @@ async function sync(file,sem){
  }catch(e){info={...info,error:e.message}}
  finally{busy=false;announce()}
 }
-const noticeKey=()=> 'deskNotify-'+window.deskName;
+const noticeKey=()=> 'deskNotify-'+window.deskId;
 const repo='CraftoGamerz/study-desk';
 export function Notices(){
  const [commit,set]=useState('');

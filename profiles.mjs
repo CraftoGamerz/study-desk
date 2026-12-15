@@ -1,11 +1,15 @@
-import {randomBytes,scrypt,timingSafeEqual,createHash} from 'node:crypto';
+import {randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 import path from 'node:path';
 import fs from 'node:fs/promises';
-const derive=promisify(scrypt),sessions=new Map(),attempts=new Map();
+const derive=promisify(scrypt);
 const token=()=>randomBytes(32).toString('hex');
+const normalize=name=>name.normalize('NFKC').toLowerCase();
+const validName=name=>typeof name==='string'&&/^[\p{L}\p{N} _.-]{2,40}$/u.test(name);
+const validPassword=p=>typeof p==='string'&&p.length>=8&&p.length<=256;
+const digest=(password,salt)=>derive(password,salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024});
 export async function profiles(root,legacy){
- const home=path.join(root,'accounts');
+ const home=path.join(root,'accounts'),sessions=new Map(),attempts=new Map();
  await fs.mkdir(home,{recursive:true});
  const cookie=req=>req.headers.cookie?.match(/(?:^|; )desk_session=([a-f0-9]{64})/)?.[1];
  function current(req){
@@ -13,30 +17,68 @@ export async function profiles(root,legacy){
   if(s?.expires>Date.now())return s;
   sessions.delete(id);
  }
- async function account(req,res,input){
-  const {action,password}=input,name=String(input.name||'').trim();
+ async function records(){
+  const files=(await fs.readdir(home)).filter(name=>/^[0-9a-f]{64}\.json$/.test(name));
+  return Promise.all(files.map(async file=>{
+   const row=JSON.parse(await fs.readFile(path.join(home,file),'utf8'));
+   if(row.id+'.json'!==file||!validName(row.name))throw Error('Local account needs recovery.');
+   return row;
+  }));
+ }
+ async function handle(req,res,input){
+  const {action,password}=input,editing=['rename','password','revoke'].includes(action);
   if(action==='logout'){sessions.delete(cookie(req));res.setHeader('Set-Cookie','desk_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0');return {}}
-  if(!/^[\p{L}\p{N} _.-]{2,40}$/u.test(name)||typeof password!=='string'||password.length<8||password.length>256)throw Error('Use a 2–40 character name and an 8–256 character password.');
-  const id=createHash('sha256').update(name.normalize('NFKC').toLowerCase()).digest('hex');
-  const file=path.join(home,id+'.json'),now=Date.now();
-  const recent=(attempts.get(id)||[]).filter(n=>now-n<60000);
+  if(!editing&&!['create','login'].includes(action))throw Error('Unknown account action.');
+  const session=current(req);
+  if(editing&&(!session||req.headers['x-desk-id']!==session.id))throw Error('Sign in again.');
+  const name=editing?session.name:String(input.name||'').trim();
+  if(!validName(name)||!validPassword(password))throw Error('Use a 2–40 character name and an 8–256 character password.');
+  const all=await records();
+  let info=all.find(r=>normalize(r.name)===normalize(name));
+  const now=Date.now(),key=normalize(name);
+  const recent=(attempts.get(key)||[]).filter(n=>now-n<60000);
   if(recent.length>=8)throw Error('Try again in one minute.');
-  attempts.set(id,[...recent,now]);
-  let info;
-  try{info=JSON.parse(await fs.readFile(file,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
+  attempts.set(key,[...recent,now]);
   const salt=info?.salt||token();
-  const hash=await derive(password,salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024});
+  const hash=await digest(password,salt);
   if(action==='create'){
    if(info)throw Error('Name already taken.');
-   info={name,id,salt,hash:hash.toString('hex')};
-   await fs.writeFile(file,JSON.stringify(info),{flag:'wx',mode:0o600});
-   if(legacy)try{await fs.writeFile(path.join(home,'owner'),id,{flag:'wx'})}catch(e){if(e.code!=='EEXIST')throw e}
+   info={name,id:token(),salt,hash:hash.toString('hex')};
+   await fs.writeFile(path.join(home,info.id+'.json'),JSON.stringify(info),{flag:'wx',mode:0o600});
+   if(legacy)try{await fs.writeFile(path.join(home,'owner'),info.id,{flag:'wx'})}catch(e){if(e.code!=='EEXIST')throw e}
   }else if(!info||!timingSafeEqual(hash,Buffer.from(info.hash,'hex')))throw Error('Incorrect name or password.');
+  attempts.delete(key);
+  const id=info.id;
+  if(editing){
+   if(session.id!==id||current(req)!==session)throw Error('Sign in again.');
+   if(action==='rename'){
+    const next=String(input.newName||'').trim();
+    if(!validName(next))throw Error('Use 2–40 letters, numbers, spaces, periods, underscores or hyphens.');
+    if(all.some(r=>r.id!==id&&normalize(r.name)===normalize(next)))throw Error('Name already taken.');
+    info.name=next;
+   }
+   if(action==='password'){
+    if(!validPassword(input.newPassword)||input.newPassword===password)throw Error('Choose a different password of 8–256 characters.');
+    info.salt=token();info.hash=(await digest(input.newPassword,info.salt)).toString('hex');
+   }
+   if(action!=='revoke'){
+    const file=path.join(home,id+'.json'),tmp=file+'.'+token()+'.tmp';
+    await fs.writeFile(tmp,JSON.stringify(info),{flag:'wx',mode:0o600});
+    await fs.rename(tmp,file);
+   }
+   for(const [sid,other] of sessions)if(other.id===id)sessions.delete(sid);
+  }
   const owner=legacy&&await fs.readFile(path.join(home,'owner'),'utf8')===id;
   const sid=token();sessions.delete(cookie(req));
   sessions.set(sid,{name:info.name,id,owner,expires:now+86400000});
   res.setHeader('Set-Cookie','desk_session='+sid+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400');
   return {name:info.name,id};
+ }
+ let pending=Promise.resolve();
+ function account(...args){
+  const job=pending.then(()=>handle(...args));
+  pending=job.catch(()=>{});
+  return job;
  }
  return {account,current,first:async()=>legacy&&!(await fs.readdir(home)).includes('owner')};
 }
