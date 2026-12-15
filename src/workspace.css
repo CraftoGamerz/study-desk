@@ -1,0 +1,97 @@
+/* Shared workspace controls */
+:root:root .app-shell {
+ --desk-surface:color-mix(in srgb,var(--ink,currentColor) 6%,transparent);
+ --desk-hover:color-mix(in srgb,var(--ink,currentColor) 11%,transparent);
+ --desk-line:color-mix(in srgb,var(--ink,currentColor) 14%,transparent);
+ --desk-height:38px;
+}
+:root:root .app-shell.dense{--desk-height:34px}
+:root:root .app-shell .topbar-right{display:flex!important;align-items:center;gap:9px}
+:root:root .app-shell :is(.button,.toolbar select,.toolbar .segmented button,.desk-reset,.desk-report select,.desk-menu button,.desk-today button,.sidebar nav button){
+ background:var(--desk-surface)!important;
+ border:0!important;box-shadow:none!important;
+ color:inherit!important;min-height:var(--desk-height);border-radius:10px!important;
+ font-size:14px!important;font-weight:500!important;letter-spacing:normal!important;
+ transition:background-color 130ms ease,opacity 130ms ease!important;
+}
+:root:root .app-shell :is(.toolbar,.button-row){gap:8px;align-items:center;flex-wrap:wrap}
+:root:root .app-shell .toolbar select{width:auto!important;max-width:100%;height:var(--desk-height)!important;padding:0 12px!important}
+:root:root .app-shell :is(.button,.toolbar .segmented button){padding:7px 13px!important;line-height:1.4!important}
+:root:root .app-shell :is(.desk-today button,.desk-menu button,.sidebar nav button){background:transparent!important}
+:root:root .app-shell :is(.button,.toolbar select,.toolbar .segmented button,.desk-reset,.desk-menu button,.desk-today button,.sidebar nav button,.desk-next):hover:not(:disabled),
+:root:root .app-shell .sidebar nav button.active{background:var(--desk-hover)!important}
+:root:root .app-shell :is(.toolbar .segmented button.active,.button.primary){background:#222326!important;color:#fff!important}
+:root:root[data-theme="dark"] .app-shell :is(.toolbar .segmented button.active,.button.primary){background:#e6e6e7!important;color:#161617!important}
+:root:root .app-shell :is(.button.primary,.toolbar .segmented button.active):hover:not(:disabled){filter:brightness(.91);opacity:.9;background:#38393d!important;color:white!important}
+:root:root .app-shell :is(button,select,summary,a):focus-visible{outline:2px solid currentColor!important;outline-offset:3px}
+:root:root .app-shell button:disabled{opacity:.55;cursor:default}
+:root:root .app-shell .sidebar .brand{box-shadow:none!important;background:none!important}
+:root:root .app-shell .sidebar .workspace-label{font-size:11px!important;letter-spacing:.08em}
+:root:root .app-shell .sidebar nav button{min-height:40px!important}
+.desk-account{position:relative}
+:root:root .app-shell .desk-account>summary,.desk-reset,.desk-next{
+ display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;list-style:none;
+ background:var(--desk-hover);font-size:13px;font-weight:650;cursor:pointer;box-shadow:none;
+}
+.desk-account>summary::-webkit-details-marker{display:none}
+:root:root .desk-account .desk-menu{
+ position:absolute;right:0;top:calc(100% + 10px);width:min(242px,84vw);padding:6px;
+ background:#fff;color:#1d1e20;border:1px solid var(--desk-line);border-radius:15px;z-index:120;
+ box-shadow:0 12px 38px #0002;
+}
+:root:root[data-theme="dark"] .desk-account .desk-menu{background:#1c1d20;color:#edeef0}
+.desk-menu strong{display:block;overflow-wrap:anywhere;font-size:15px;padding:11px 12px 14px;margin-bottom:4px;border-bottom:1px solid var(--desk-line)}
+:root:root .app-shell :is(.desk-menu,.desk-today) button{display:flex!important;align-items:center;gap:10px;width:100%;padding:9px 11px!important;text-align:left;justify-content:flex-start!important}
+.desk-menu svg,.desk-today svg,.desk-report svg{width:17px;height:17px;stroke-width:1.7;flex:none}
+.desk-menu button svg:nth-child(2),.desk-today strong{margin-left:auto}
+.desk-today{margin-top:auto;padding:12px 0 6px;border-top:1px solid var(--desk-line)}
+:root:root .app-shell .desk-today button{font-size:13px!important}
+.desk-today strong{font-variant-numeric:tabular-nums;font-size:13px}
+:root:root .app-shell.dense :is(.panel,.stat){padding:14px!important}
+:root:root .app-shell.dense :is(.video-study-grid,.dashboard-grid,.continue-grid,.assignment-grid){gap:14px!important}
+:root:root .app-shell.dense .page-heading{margin-bottom:14px!important}
+:root:root .app-shell.dense .sidebar nav button{min-height:35px!important;padding-block:6px!important}
+:root:root .app-shell .desk-report{margin-bottom:20px}
+.desk-row,.desk-subject a{display:flex;align-items:center;gap:10px}
+.desk-row{justify-content:space-between;flex-wrap:wrap}
+.desk-row h2{margin:0;font-size:18px}
+:root:root .app-shell .desk-row select{width:auto;padding-inline:12px}
+.desk-numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 26px}
+.desk-numbers>div{background:var(--desk-surface);padding:15px;border-radius:12px}
+.desk-numbers strong{font-size:clamp(18px,2vw,26px);font-variant-numeric:tabular-nums}
+.desk-report small{display:block;opacity:.76;margin-top:4px;font-weight:400;font-size:13px}
+.desk-subject{display:grid;grid-template-columns:minmax(0,1fr) 30% 55px 36px;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--desk-line);font-size:14px}
+.desk-subject:last-child{border:0}
+.desk-subject a{color:inherit;text-decoration:none;font-weight:550;overflow-wrap:anywhere}
+.desk-subject a:hover span{text-decoration:underline}
+.desk-subject progress{width:100%;height:6px;accent-color:currentColor;border:none;border-radius:5px;overflow:hidden}
+.desk-subject progress::-webkit-progress-bar{background:var(--desk-hover)}
+.desk-subject progress::-webkit-progress-value{background:currentColor}
+.desk-subject b{text-align:right;font-variant-numeric:tabular-nums}
+.desk-subject .desk-next{display:grid}
+@media(max-width:720px){
+ .desk-subject{grid-template-columns:1fr 40px 36px;gap:8px}
+ .desk-subject progress{grid-row:2;grid-column:1/-1}
+ .desk-numbers>div{padding:8px}
+ .desk-numbers small{font-size:12px}
+ :root:root .app-shell .topbar-right{gap:4px}
+ :root:root .app-shell .desk-account>summary{width:32px;height:32px}
+ :root:root .app-shell .toolbar select{flex:1 1 auto}
+}
+@media(prefers-reduced-motion:reduce){:root:root .app-shell button{transition:none!important}}
+
+:root:root:root .app-shell :is(.sidebar nav button:not(.active),.desk-today button,.desk-menu button):not(:hover){background:transparent!important;box-shadow:none!important}
+:root:root:root .app-shell .desk-menu button:focus-visible{background:var(--desk-hover)!important}
+.desk-tools{display:grid;align-content:start;gap:18px;min-width:0}
+.desk-settings{align-items:start!important}
+.desk-tools .panel>label{margin-block:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+.desk-tools .panel>label:has(input){justify-content:flex-start}
+.desk-tools .panel>label select{width:55%;max-width:240px}
+.desk-tools .desk-cloud>label{margin:0}
+.desk-tools input[type=checkbox]{accent-color:currentColor}
+.desk-menu strong{margin-bottom:6px}
+:root:root .desk-account .desk-menu{top:calc(100% + 14px);padding:7px}
+@media(max-width:760px){
+ :root:root .app-shell:not(.sidebar-collapsed) .sidebar{box-shadow:10px 20px 46px #0002!important}
+ :root:root .app-shell .desk-account .desk-menu{position:fixed;top:63px;right:12px}
+}
