@@ -1,0 +1,153 @@
+/* Interaction-only refinements: the custom theme stays in style.css. */
+:root{--desk-ease:cubic-bezier(.2,.8,.2,1);--desk-fast:140ms}
+:root:root .app-shell .sheet-tabs{
+ position:sticky;top:66px;z-index:25;background:var(--paper);
+ padding:10px 0;margin-bottom:16px;isolation:isolate;
+ overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;
+ overscroll-behavior-x:contain;scroll-padding-inline:8px;
+ box-shadow:0 1px 0 var(--line);
+}
+.sheet-tabs>button{flex-shrink:0;white-space:nowrap}
+:root:root .app-shell .sidebar{
+ transition:transform var(--desk-fast) var(--desk-ease),opacity 100ms ease-out,visibility 0s;
+}
+:root:root .app-shell.sidebar-collapsed .sidebar{transition-delay:0s,0s,140ms}
+:root:root .main-shell{transition:margin-left var(--desk-fast) var(--desk-ease)}
+:root:root .app-shell{transition:none}
+:root:root :is(button,.button,.resource-link,.sheet-tabs button,.sidebar nav button){
+ transition:background-color 100ms ease-out,color 100ms ease-out,border-color 100ms ease-out;
+ touch-action:manipulation;
+}
+:root:root :is(.watch-workspace,.watch-primary,.study-player,.youtube-frame){transition-duration:160ms;transition-timing-function:var(--desk-ease)}
+:root:root :is(.video-grid-flow,.watch-primary .study-player,.related-materials,.pdf-study-drawer){animation-duration:160ms;animation-timing-function:var(--desk-ease)}
+.global-results{animation:desk-enter 140ms var(--desk-ease)}
+.video-study-card,.assignment-card,.library-card{transition:transform 120ms var(--desk-ease)}
+@keyframes desk-enter{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}
+/* A visible sideward entrance, without holding up the click response. */
+:root:root .app-shell :is(.detail-panel,.related-materials,.pdf-study-drawer){
+ animation:desk-panel-enter 200ms var(--desk-ease) backwards;
+}
+:root:root .app-shell .modal-backdrop{animation:desk-scrim-enter 160ms ease-out both}
+:root:root .app-shell .watch-workspace{transition-duration:200ms}
+@keyframes desk-panel-enter{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes desk-scrim-enter{from{opacity:0}to{opacity:1}}
+:root:root .app-shell .brand-icon{background:var(--chip);color:var(--ink)}
+:root:root .app-shell .sidebar nav .nav-dot{background:var(--muted)}
+:root:root .app-shell .back-to-top{
+ position:fixed;right:22px;bottom:22px;z-index:30;width:44px;height:44px;
+ display:grid;place-items:center;padding:0;border:1px solid var(--line);
+ border-radius:50%;background:var(--paper);color:var(--ink);
+ box-shadow:0 3px 12px #0002;animation:desk-enter 140ms var(--desk-ease);
+}
+:root:root .app-shell .back-to-top:hover{background:var(--chip-hover,var(--line))}
+.app-shell:has([role=dialog],dialog[open]) .back-to-top{visibility:hidden;pointer-events:none}
+:root:root .app-shell :is(.sidebar-toggle,.back-to-top,.sheet-tabs button):active{opacity:.75}
+@media(min-width:721px){
+ :root:root .watch-workspace .related-materials{position:sticky;top:78px;align-self:start;max-height:calc(100dvh - 92px);overflow-y:auto;overscroll-behavior:contain}
+}
+
+/* Keep navigation muscle memory stable regardless of sidebar width. */
+:root:root .app-shell>.sidebar-toggle{
+ position:fixed;left:16px;top:11px;z-index:36;width:44px;height:44px;
+ background:var(--paper)!important;color:var(--ink);border-radius:50%;
+}
+:root:root .app-shell>.sidebar-toggle:hover{background:var(--chip-hover,var(--line))!important}
+:root:root .app-shell .sidebar .brand{margin-left:50px;min-height:42px;padding-left:0}
+:root:root .app-shell.sidebar-collapsed .topbar{padding-left:80px}
+:root:root .learning-loop{gap:10px;flex-wrap:wrap}
+:root:root .learning-loop span{background:var(--chip-solid);color:var(--ink);border-color:var(--line);font-size:13px;font-weight:500}
+:root:root .learning-loop i{color:var(--muted)}
+.player-tool-group{display:flex;align-items:center;gap:3px;flex-shrink:0}
+:root:root .player-action-rail{gap:12px}
+:root:root .player-action-rail .player-tool-group :is(button,a){padding:0;width:36px;min-width:36px}
+:root:root .player-caption-controls{gap:8px;flex-wrap:wrap}
+:root:root .player-caption-controls>button{display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;color:var(--ink);flex-shrink:0}
+:root:root .player-caption-controls>button[aria-label="Close player"]{margin-left:4px}
+@media(max-width:720px){
+ :root:root .app-shell .sidebar{position:fixed;inset:0 auto 0 0;width:min(280px,85vw);height:100dvh;display:flex;z-index:34}
+ :root:root .app-shell .sidebar nav{flex-direction:column;overflow:visible}
+ :root:root .app-shell .topbar{padding-left:80px}
+ :root:root .app-shell .main-shell{margin-left:0}
+ :root:root .app-shell.sidebar-collapsed .sidebar{display:flex}
+}
+:root:root .app-shell .sidebar::before{content:"";position:fixed;left:0;top:0;width:inherit;height:66px;background:var(--paper);z-index:1;pointer-events:none}
+:root:root .app-shell .sidebar .brand{position:sticky;top:0;z-index:2;background:var(--paper)!important;flex-shrink:0}
+
+/* Compact navigation retains the four primary destinations. */
+.compact-nav,.compact-brand{display:none}
+:root:root .app-shell.sidebar-collapsed .main-shell{margin-left:76px;width:auto}
+:root:root .app-shell.sidebar-collapsed .compact-nav{display:flex;flex-direction:column;align-items:center;gap:12px;position:fixed;left:0;top:66px;bottom:0;width:76px;padding-top:14px;background:var(--paper);z-index:20}
+:root:root .compact-nav button{width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:var(--muted)}
+:root:root .compact-nav button:hover,:root:root .compact-nav button[aria-current=page]{background:var(--chip);color:var(--ink)}
+:root:root .app-shell.sidebar-collapsed .compact-brand{position:fixed;display:flex;align-items:center;gap:8px;left:68px;top:12px;height:42px;z-index:36;background:var(--paper);color:var(--ink);font-size:18px;font-weight:650;padding:0 8px;border-radius:8px}
+:root:root .app-shell.sidebar-collapsed .topbar{padding-left:164px}
+:root:root .global-search input{padding-right:46px}
+:root:root .global-search .search-clear{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:28px;height:28px;min-height:28px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--chip);color:var(--ink)}
+:root:root .global-search .search-clear:hover{background:var(--chip-hover)}
+.translation-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.translation-actions>label{width:100%;font-size:12px}
+.translation-actions>button,.translation-actions>a{display:inline-flex;align-items:center;gap:7px}
+:root:root .translation-actions .translation-link,:root:root .selection-translate{background:var(--chip-solid);color:var(--ink);border:1px solid var(--line)}
+.selection-translate{position:fixed;z-index:90;gap:7px;box-shadow:0 4px 18px #0003;max-width:220px}
+@media(max-width:720px){
+ :root:root .app-shell.sidebar-collapsed .compact-nav{width:56px}
+ :root:root .app-shell.sidebar-collapsed .main-shell{margin-left:56px}
+}
+@media(max-width:600px){
+ :root:root .app-shell.sidebar-collapsed .compact-brand{left:62px;padding:0 4px}
+ .compact-brand span{display:none}
+ :root:root .app-shell.sidebar-collapsed .topbar{padding-left:50px;padding-right:8px;gap:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ :root:root .app-shell *,:root:root .app-shell *::before,:root:root .app-shell *::after{
+  transition:none!important;animation:none!important;scroll-behavior:auto!important;
+ }
+}
+
+/* Phase51: reading queue entry actions */
+.queue-entry-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.queue-entry-menu { position:relative; flex-shrink:0; }
+.queue-entry-popover { position:absolute; right:0; bottom:calc(100% + 4px); z-index:12; min-width:200px; padding:6px; border-radius:12px; background:var(--elev, #fff); color:var(--ink, #222); box-shadow:0 6px 24px #0003; }
+.queue-entry-popover button { display:flex; align-items:center; gap:10px; width:100%; white-space:nowrap; padding:10px; color:inherit; background:transparent; border:0; }
+.queue-entry-popover button:hover { background:#8882; }
+
+/* Phase52: quiet tactile controls and anchored growth navigation. */
+:root:root .compact-nav .compact-growth { margin-top:auto; margin-bottom:18px; flex-shrink:0; }
+:root:root .app-shell :is(.button,.icon-button,.player-actions button,.reader-controls button,.reader-controls select,.toolbar select,.sheet-tabs button) {
+ background-image:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 65%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -1px 0 rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05);
+}
+:root[data-theme=dark]:root .app-shell :is(.button,.icon-button,.player-actions button,.reader-controls button,.reader-controls select,.toolbar select,.sheet-tabs button) {
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.12);
+}
+:root:root .app-shell :is(.button,.icon-button,.reader-controls button):active { box-shadow:inset 0 1px 3px #0002; }
+
+/* Phase54: reader-only fullscreen with persistent tools. */
+:root:root .reader-fullscreen:fullscreen{width:100vw;height:100dvh;overflow:auto;background:var(--paper);color:var(--ink);padding:0 16px;box-sizing:border-box;}
+:root:root .reader-fullscreen>.breadcrumb,:root:root .reader-fullscreen>.reader-heading,:root:root .reader-fullscreen>.reader-checkpoint{display:none}
+:root:root .reader-fullscreen .reader-main{--reader-controls-top:0px;min-width:0;}
+:root:root .reader-fullscreen .reader-controls{position:sticky;top:0;z-index:8;background:var(--paper);margin-top:0;}
+:root:root .reader-fullscreen .reader-index{position:sticky;top:8px;max-height:calc(100dvh - 16px);overflow:auto;}
+:root:root .reader-fullscreen .reader-layout{align-items:start;}
+:root:root .reader-fullscreen .pdf-tools-anchor{top:var(--reader-controls-height,52px);}
+:root:root .reader-index [aria-current=page]{box-shadow:none;background:var(--chip-hover);color:var(--ink);}
+:root:root .reader-fullscreen::backdrop{background:var(--paper)}
+
+:root:root .reader-fullscreen .reader-index{display:none}
+:root:root .reader-fullscreen .reader-layout{display:block}
+:root:root .reader-index button:focus-visible{outline:2px solid var(--muted);outline-offset:-2px}
+
+/* Phase55: reading tools are separate from annotation tools. */
+:root:root .pdf-floating-tools{gap:4px;padding:5px;max-height:calc(100dvh - var(--reader-controls-height,58px) - 100px);overflow-y:auto;scrollbar-width:thin;}
+:root:root .pdf-floating-tools .pdf-tool-divider{margin-top:8px;position:relative;}
+:root:root .pdf-floating-tools .pdf-tool-divider::before{content:'';position:absolute;top:-7px;left:6px;right:6px;height:1px;background:var(--line);}
+:root:root .pdf-floating-tools button[aria-pressed=true]{background:var(--chip-hover)!important;color:var(--ink)!important;box-shadow:inset 0 1px 0 #ffffff16;}
+.mode-cursor .textLayer{pointer-events:auto;cursor:default;}
+.mode-cursor .textLayer span{cursor:text;}
+.mode-cursor .textLayer ::selection{background:rgba(150,150,150,.38);color:transparent;}
+:root:root .reader-fullscreen .pdf-floating-tools{max-height:calc(100dvh - var(--reader-controls-height,58px) - 24px);}
+
+/* Phase56: cursor selection is a temporary visual reading aid. */
+:root:root .mode-cursor .textLayer,:root:root .mode-cursor .textLayer span{cursor:default;user-select:none;pointer-events:none;}
+.pdf-cursor-select{position:absolute;inset:0;z-index:3;cursor:default;touch-action:pan-y;user-select:none;}
+.pdf-reading-box{position:absolute;pointer-events:none;border:1px solid rgba(120,120,120,.55);background:rgba(150,150,150,.12);border-radius:2px;}

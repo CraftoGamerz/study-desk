@@ -1,0 +1,2 @@
+import {primaryVideo,videoKey} from './studyFlow.mjs';
+export function videoMetrics(rows,state){const unique=[...new Map(rows.filter(primaryVideo).map(r=>[videoKey(primaryVideo(r)),r])).values()],counts={todo:0,doing:0,done:0,revise:0};for(const r of unique){const p=state.progress[r.id];counts[p?.revisedAt||['done','revise'].includes(p?.status)?'done':p?.status==='doing'?'doing':'todo']++;}return {counts,sessions:unique.map(r=>({minutes:(state.videoStudy?.videos?.[videoKey(primaryVideo(r))]?.watchedSeconds||0)/60})).filter(s=>s.minutes>0)};}

@@ -1,0 +1,2 @@
+export function validRects(rects){return Array.isArray(rects)&&rects.length>0&&rects.length<=200&&rects.every(r=>r&&['x','y','w','h'].every(k=>Number.isFinite(r[k]))&&r.x>=0&&r.y>=0&&r.w>0&&r.h>0&&r.x+r.w<=1.001&&r.y+r.h<=1.001);}
+export function normalizeRect(rect,bounds){const x=Math.max(0,Math.min(1,(rect.left-bounds.left)/bounds.width)),y=Math.max(0,Math.min(1,(rect.top-bounds.top)/bounds.height));return {x,y,w:Math.max(0,Math.min(1-x,rect.width/bounds.width)),h:Math.max(0,Math.min(1-y,rect.height/bounds.height))};}

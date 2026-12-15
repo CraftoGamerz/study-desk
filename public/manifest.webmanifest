@@ -1,0 +1,30 @@
+{
+  "id": "/",
+  "name": "Study Desk",
+  "short_name": "Study Desk",
+  "description": "Your local study library, reading desk and revision planner.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#0f1012",
+  "background_color": "#0f1012",
+  "icons": [
+    {
+      "src": "/study-desk.ico",
+      "sizes": "any",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "/study-desk-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/study-desk-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

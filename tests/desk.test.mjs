@@ -1,0 +1,31 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {profiles} from '../profiles.mjs';
+import {mkdtemp} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {subjectQueues} from '../src/videoStudy.mjs';
+import {blankState,today} from '../src/model.mjs';
+test('accounts isolate sessions and refuse duplicate registrations',async()=>{
+ const auth=await profiles(await mkdtemp(path.join(tmpdir(),'desk-')),true);
+ let cookie;const res={setHeader:(k,v)=>cookie=v},req={headers:{}};
+ const input={action:'create',name:'Learner',password:'test-only-34'};
+ await auth.account(req,res,input);const a={headers:{cookie}};
+ assert.equal(auth.current(a).owner,true);
+ await assert.rejects(auth.account(req,res,input));
+ await assert.rejects(auth.account(req,res,{...input,action:'login',password:'different'}));
+ await auth.account(req,res,{...input,name:'Another'});
+ assert.equal(auth.current({headers:{cookie}}).owner,false);
+ await auth.account(a,res,{action:'logout'});assert.equal(auth.current(a),undefined);
+});
+test('recommendations use deadlines, time left and current syllabus',()=>{
+ const s=blankState(),scope='Semester 4';
+ const sheets=[0,1].map(i=>({id:String(i),name:'Subject '+i,rows:[{id:String(i),task:true,headers:{G:'Duration'},cells:[{link:{url:'https://youtu.be/'+String(i).repeat(11),type:'web'}},{column:'G',value:i?'15:00':'10:00'}]}]}));
+ const catalog={workbooks:[{collection:scope,sheets}]};
+ const first=()=>subjectQueues(catalog,s,scope)[0].id;
+ s.assignments=[{collection:scope,subject:'Subject 1',dueDate:today()}];
+ assert.equal(first(),'1');s.preferences.feedMinutes=10;assert.equal(first(),'0');
+ s.videoStudy.videos['1'.repeat(11)]={ranges:[[0,400]]};assert.equal(first(),'1');
+ s.preferences.feedOrder='syllabus';assert.equal(first(),'0');
+ s.preferences.feedOrder='finish';assert.equal(first(),'1');
+});

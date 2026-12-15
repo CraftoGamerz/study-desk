@@ -1,0 +1,16 @@
+/* Keep the user's custom style.css untouched. Only player control placement. */
+.player-caption-controls{align-items:center;justify-content:flex-end;gap:6px}
+.player-action-rail{align-items:center}
+.app-shell .cinema-control,.app-shell .cinema-control[aria-pressed=true]{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:18px;background:var(--chip,var(--white))!important;color:var(--ink)!important;flex-shrink:0}
+.app-shell .cinema-control:hover{background:var(--chip-hover,var(--line))!important}
+.app-shell .player-action-rail .player-external{margin-left:4px}
+@media(max-width:620px){.player-caption-controls{width:100%}.player-action-rail{flex:1}.player-caption-controls .cinema-control{margin-left:auto}}
+
+.player-overflow-menu{position:relative;display:flex;align-items:center}
+:root:root .player-resource-popover{position:absolute;right:0;top:calc(100% + 8px);z-index:40;width:230px;max-width:calc(100vw - 32px);padding:6px;background:var(--elev);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #0003;}
+:root:root .player-resource-popover a{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;height:auto;min-height:42px;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;white-space:nowrap;box-shadow:none;background:transparent}
+:root:root .player-resource-popover a:hover,:root:root .player-resource-popover a:focus-visible{background:var(--chip-hover);outline:2px solid transparent}
+.player-resource-popover svg{flex-shrink:0}
+
+:root:root .player-resource-popover{top:auto;bottom:calc(100% + 8px)}
+

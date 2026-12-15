@@ -1,0 +1,14 @@
+import {createHash} from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+export async function apiRevision(app){
+ const hash=createHash('sha256');
+ for(const name of ['server.mjs','sources.mjs','profiles.mjs']){
+  hash.update(name);
+  hash.update('\0');
+  hash.update(await fs.readFile(path.join(app,name)));
+  hash.update('\0');
+ }
+ return hash.digest('hex').slice(0,16);
+}
