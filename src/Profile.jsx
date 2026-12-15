@@ -49,6 +49,9 @@ export default function Profile({children}){
  {profile?.first&&<p>This first profile will keep your existing study history.</p>}
  <label>Username<input required name="name" autoComplete="username" minLength={2} maxLength={40}/></label>
  <label>Password<input placeholder={create?"At least 8 characters":""} required type="password" name="password" autoComplete={create?'new-password':'current-password'} minLength={8} maxLength={256}/></label>
+ <label style={{display:'flex',alignItems:'center',gap:9,cursor:'pointer'}}>
+  <input type="checkbox" name="remember" style={{width:16,height:16,minHeight:16,margin:0,accentColor:'#333'}}/>Remember me on this device
+ </label>
  {error&&<p role="alert">{error}</p>}
  <button className="button primary" disabled={busy}>{busy?'Please wait…':create?'Create account':'Sign in'}</button>
  {!profile?.first&&<button className="text-button" type="button" onClick={()=>{say('');toggle(!create)}}>{create?'Back to sign in':'Create a local account'}</button>}

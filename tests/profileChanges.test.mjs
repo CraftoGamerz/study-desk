@@ -32,3 +32,25 @@ test('rename preserves original owner, password rotation and session revocation'
  await a.run({action:'revoke',password:'changed-fixture'});
  assert.equal(fresh.session(),undefined);assert.equal(a.session().owner,true);assert.ok(other.session());
 });
+
+test('only remembered sessions survive restart and logout removes them',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'remember-'));
+ let store=await profiles(root,true);
+ const a={headers:{}},b={headers:{}};
+ const run=(req,action,remember)=>store.account(req,{setHeader(_,v){req.headers.cookie=v}},{name:'Reader',password:'local-fixture',action,remember});
+ const {id}=await run(a,'create','on');
+ a.headers['x-desk-id']=id;
+ await run(b,'login',false);
+ store=await profiles(root,true);
+ assert.equal(store.current(a).owner,true);
+ assert.equal(store.current(b),undefined);
+ await run(b,'login',true);
+ await run(a,'revoke');
+ store=await profiles(root,true);
+ assert.equal(store.current(b),undefined);
+ assert.equal(store.current(a).id,id);
+ const old=a.headers.cookie;
+ await run(a,'logout');
+ a.headers.cookie=old;
+ assert.equal((await profiles(root,true)).current(a),undefined);
+});

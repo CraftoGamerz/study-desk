@@ -226,7 +226,7 @@ const server=http.createServer(async(req,res)=>{
     try{return json(res,200,await accounts.account(req,res,JSON.parse((await body(req,4096)).toString())))}
     catch(e){return json(res,400,{error:e.message})}
    }
-   const p=accounts.current(req);return json(res,200,p?{name:p.name,id:p.id}:{first:await accounts.first()});
+   const p=accounts.current(req,res);return json(res,200,p?{name:p.name,id:p.id}:{first:await accounts.first()});
   }
   if(url.pathname.startsWith('/api/')){
    const p=accounts.current(req);

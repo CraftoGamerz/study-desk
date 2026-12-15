@@ -1,4 +1,4 @@
-import {randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
+import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 import path from 'node:path';
 import fs from 'node:fs/promises';
@@ -12,8 +12,28 @@ export async function profiles(root,legacy){
  const home=path.join(root,'accounts'),sessions=new Map(),attempts=new Map();
  await fs.mkdir(home,{recursive:true});
  const cookie=req=>req.headers.cookie?.match(/(?:^|; )desk_session=([a-f0-9]{64})/)?.[1];
- function current(req){
-  const id=cookie(req),s=sessions.get(id);
+ const keyFor=value=>value&&createHash('sha256').update(value).digest('hex');
+ const setCookie=(res,sid,remember)=>res.setHeader('Set-Cookie','desk_session='+sid+'; Path=/; HttpOnly; SameSite=Strict'+(remember?'; Max-Age=34560000':''));
+ const ownerId=legacy?await fs.readFile(path.join(home,'owner'),'utf8').catch(e=>{if(e.code!=='ENOENT')throw e}):null;
+ for(const row of await records()){
+  for(const key of row.remembered||[])sessions.set(key,{name:row.name,id:row.id,owner:row.id===ownerId,remember:true});
+ }
+ async function save(row){
+  const file=path.join(home,row.id+'.json'),tmp=file+'.'+token()+'.tmp';
+  await fs.writeFile(tmp,JSON.stringify(row),{flag:'wx',mode:0o600});
+  await fs.rename(tmp,file);
+ }
+ async function forget(req,all){
+  const key=keyFor(cookie(req)),old=sessions.get(key);
+  if(old?.remember){
+   const row=all.find(r=>r.id===old.id);
+   if(row){row.remembered=row.remembered.filter(k=>k!==key);await save(row)}
+  }
+  sessions.delete(key);
+ }
+ function current(req,res){
+  const id=keyFor(cookie(req)),s=sessions.get(id);
+  if(s?.remember){if(res)setCookie(res,cookie(req),true);return s}
   if(s?.expires>Date.now())return s;
   sessions.delete(id);
  }
@@ -27,7 +47,7 @@ export async function profiles(root,legacy){
  }
  async function handle(req,res,input){
   const {action,password}=input,editing=['rename','password','revoke'].includes(action);
-  if(action==='logout'){sessions.delete(cookie(req));res.setHeader('Set-Cookie','desk_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0');return {}}
+  if(action==='logout'){await forget(req,await records());res.setHeader('Set-Cookie','desk_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0');return {}}
   if(!editing&&!['create','login'].includes(action))throw Error('Unknown account action.');
   const session=current(req);
   if(editing&&(!session||req.headers['x-desk-id']!==session.id))throw Error('Sign in again.');
@@ -61,17 +81,17 @@ export async function profiles(root,legacy){
     if(!validPassword(input.newPassword)||input.newPassword===password)throw Error('Choose a different password of 8–256 characters.');
     info.salt=token();info.hash=(await digest(input.newPassword,info.salt)).toString('hex');
    }
-   if(action!=='revoke'){
-    const file=path.join(home,id+'.json'),tmp=file+'.'+token()+'.tmp';
-    await fs.writeFile(tmp,JSON.stringify(info),{flag:'wx',mode:0o600});
-    await fs.rename(tmp,file);
-   }
-   for(const [sid,other] of sessions)if(other.id===id)sessions.delete(sid);
+   info.remembered=[];
   }
   const owner=legacy&&await fs.readFile(path.join(home,'owner'),'utf8')===id;
-  const sid=token();sessions.delete(cookie(req));
-  sessions.set(sid,{name:info.name,id,owner,expires:now+86400000});
-  res.setHeader('Set-Cookie','desk_session='+sid+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400');
+  const remember=editing?session.remember:(input.remember===true||input.remember==='on');
+  const sid=token(),digestKey=keyFor(sid);
+  if(!editing)await forget(req,all);
+  if(remember)(info.remembered??=[]).push(digestKey);
+  if(editing||remember)await save(info);
+  if(editing)for(const [key,other] of sessions)if(other.id===id)sessions.delete(key);
+  sessions.set(digestKey,{name:info.name,id,owner,remember,expires:now+86400000});
+  setCookie(res,sid,remember);
   return {name:info.name,id};
  }
  let pending=Promise.resolve();
