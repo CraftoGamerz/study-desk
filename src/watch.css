@@ -6,8 +6,8 @@
 :root:root:root .app-shell .watch-workspace.reading-open[data-split=reader]{grid-template-columns:minmax(300px,1fr) minmax(0,66%)}
 :root:root:root .watch-workspace .watch-primary{min-width:0;container-type:inline-size}
 :root:root:root .watch-workspace .watch-primary .study-player{width:min(100%,max(420px,calc((100dvh - 230px)*16/9)));margin:auto;padding:0;box-shadow:none!important;border:0;background:none!important}
-:root:root:root .watch-workspace.cinema-mode .watch-primary .study-player{width:min(100%,max(420px,calc((100dvh - 166px)*16/9)))}
-:root:root:root .watch-workspace.materials-open .watch-primary .study-player{width:min(100%,max(380px,calc((100dvh - 202px)*16/9)))}
+:root:root:root .watch-workspace.cinema-mode .watch-primary .study-player{width:min(100%,max(420px,calc((100dvh - 188px)*16/9)))}
+:root:root:root .watch-workspace.materials-open .watch-primary .study-player{width:min(100%,max(380px,calc((100dvh - 215px)*16/9)))}
 :root:root:root .watch-workspace .player-caption{display:flex;align-items:center;justify-content:space-between;margin:13px 0 0;gap:10px;flex-wrap:nowrap}
 :root:root:root .watch-workspace .player-caption .lesson-title{min-width:0;flex:1}
 :root:root:root .lesson-title h2{margin:4px 0 0;font-size:clamp(17px,2.4cqw,22px);line-height:1.23;letter-spacing:-.025em;text-wrap:pretty}
@@ -162,3 +162,71 @@
 .desk-security form{display:grid;gap:12px;padding:10px 6px 18px}
 .desk-security form label{display:grid;font-size:14px;gap:5px}
 .desk-security form small{opacity:.75}
+
+/* Lesson timeline and playback controls */
+:root:root:root .watch-primary .study-player{animation:none}
+.watch-primary .player-screen{position:relative;z-index:1;background:#080808;border-radius:12px}
+.lesson-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;border-radius:inherit}
+.watch-primary .player-screen .lesson-poster{z-index:1}
+.lesson-transport,.lesson-timeline{display:flex;align-items:center;min-width:0}
+.lesson-transport{gap:14px;margin-top:6px;position:relative;z-index:2}
+.lesson-timeline{flex:1;gap:13px;font:500 12px/1.3 system-ui;font-variant-numeric:tabular-nums}
+.lesson-timeline>span:last-child{color:var(--muted)}
+.lesson-track{position:relative;flex:1;height:36px;min-width:0}
+:root:root:root .study-player .lesson-track input{
+ position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;min-height:0;
+ margin:0;padding:0;touch-action:pan-y;appearance:none;
+}
+.lesson-track input:disabled{cursor:default}
+.lesson-track-line,.lesson-thumb{
+ position:absolute;top:50%;transform:translateY(-50%);border-radius:9px;pointer-events:none;
+}
+.lesson-track-line{width:100%;height:4px;background:var(--desk-line);overflow:hidden}
+.lesson-track-line :is(i,b){position:absolute;inset-block:0;background:currentColor;border-radius:inherit}
+.lesson-track-line i{opacity:.33}
+.lesson-track-line b{left:0;opacity:.65}
+.lesson-track-line i{z-index:1}
+.lesson-thumb{width:10px;height:10px;background:currentColor;margin-left:-5px}
+.lesson-track[data-enabled=false] .lesson-thumb{display:none}
+.lesson-track[data-enabled=true]:is(:hover,:focus-within,[data-dragging=true]) .lesson-track-line{height:6px}
+.lesson-track:is(:focus-within,[data-dragging=true]) .lesson-thumb{box-shadow:0 0 0 5px var(--desk-hover)}
+.lesson-track:has(:focus-visible) .lesson-thumb{outline:2px solid currentColor;outline-offset:3px}
+.lesson-preview{
+ position:absolute;bottom:100%;transform:translateX(-50%);color:#fff;background:#18181bea;
+ padding:5px 9px;border:1px solid #ffffff29;border-radius:7px;pointer-events:none;
+}
+:root:root:root .watch-workspace .player-caption{margin-top:6px}
+:root:root:root .watch-workspace .lesson-transport .transport-tools{
+ width:auto;gap:3px;flex:none;flex-wrap:nowrap;align-items:center;
+}
+:root:root:root .watch-workspace .transport-tools .cinema-control{margin-left:0}
+:root:root:root .watch-workspace .player-caption .player-tool-group[aria-label=Completion]{
+ background:var(--desk-surface);border-radius:11px;
+}
+:root:root:root .watch-workspace .player-caption .player-action-rail{flex-direction:row;flex-wrap:nowrap}
+:root:root:root .watch-workspace .player-caption-controls .player-overflow-menu{margin-left:auto}
+:root:root:root .watch-workspace .player-caption-controls :focus-visible{outline:2px solid currentColor;outline-offset:1px}
+@container(max-width:550px){
+ .lesson-timeline{gap:9px;font-size:11px}
+ .lesson-transport{gap:6px}
+ :root:root:root .watch-workspace .lesson-transport .transport-tools select[aria-label="Playback speed"]{width:56px;padding:0 2px;font-size:12px}
+}
+@container(max-width:285px){
+ .lesson-transport{flex-wrap:wrap;gap:0}
+ .lesson-timeline{flex-basis:100%}
+ .lesson-transport .transport-tools{margin-left:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+ .lesson-track-line{transition:height 120ms ease}
+ .lesson-track[data-follow=true] .lesson-track-line b{transition:width 480ms linear}
+ .lesson-track[data-follow=true] .lesson-thumb{transition:left 480ms linear,box-shadow 120ms ease}
+ .watch-workspace .player-caption,.lesson-transport{animation:desk-reveal 185ms ease-out}
+}
+@media(max-width:400px){
+ .watching .donut-layout{flex-wrap:wrap;justify-content:center;gap:10px}
+ .watching .donut-layout .legend{min-width:115px}
+}
+@media(pointer:coarse){
+ .lesson-track{height:44px}
+ .lesson-thumb{width:14px;height:14px;margin-left:-7px}
+}
