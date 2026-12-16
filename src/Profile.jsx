@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {BookOpen} from 'lucide-react';
+import {Eye,EyeOff} from 'lucide-react';
 import {linkProfile} from './Sharing.jsx';
 const request=window.fetch.bind(window);
 export async function signOut(){
@@ -7,6 +7,7 @@ export async function signOut(){
  sessionStorage.clear();location.replace('/');
 }
 export default function Profile({children}){
+ const [visible,setVisible]=useState(false);
  const [profile,set]=useState(),[create,toggle]=useState(false),[busy,wait]=useState(false),[error,say]=useState('');
  async function load(input){
   wait(true);say('');
@@ -44,16 +45,20 @@ export default function Profile({children}){
  if(profile.id)return children;
  return <main className='desk-entry'>
  <form className="panel" style={{display:'grid',gap:16}} onSubmit={e=>{e.preventDefault();load({...Object.fromEntries(new FormData(e.currentTarget)),action:create?'create':'login'})}}>
- <div className="desk-wordmark"><BookOpen size={21}/>Study Desk</div>
+ <div className="desk-wordmark"><img src="/study-desk-192.png" width="36" height="36" alt=""/>Study Desk</div>
  <h2>{create?'Create local account':'Sign in'}</h2>
  {profile?.first&&<p>This first profile will keep your existing study history.</p>}
  <label>Username<input required name="name" autoComplete="username" minLength={2} maxLength={40}/></label>
- <label>Password<input placeholder={create?"At least 8 characters":""} required type="password" name="password" autoComplete={create?'new-password':'current-password'} minLength={8} maxLength={256}/></label>
+ <div className="entry-password"><label htmlFor="desk-password">Password</label>
+ <input id="desk-password" placeholder={create?"At least 8 characters":""} required type={visible?'text':'password'} name="password" autoComplete={create?'new-password':'current-password'} minLength={8} maxLength={256}/>
+ <button type="button" aria-label={visible?'Hide password':'Show password'} onClick={()=>setVisible(!visible)}>
+  {visible?<EyeOff size={18}/>:<Eye size={18}/>}
+ </button></div>
  <label style={{display:'flex',alignItems:'center',gap:9,cursor:'pointer'}}>
   <input type="checkbox" name="remember" style={{width:16,height:16,minHeight:16,margin:0,accentColor:'#333'}}/>Remember me on this device
  </label>
  {error&&<p role="alert">{error}</p>}
  <button className="button primary" disabled={busy}>{busy?'Please wait…':create?'Create account':'Sign in'}</button>
- {!profile?.first&&<button className="text-button" type="button" onClick={()=>{say('');toggle(!create)}}>{create?'Back to sign in':'Create a local account'}</button>}
+ {!profile?.first&&<button className="text-button" type="button" onClick={()=>{say('');setVisible(false);toggle(!create)}}>{create?'Back to sign in':'Create a local account'}</button>}
  </form></main>
 }

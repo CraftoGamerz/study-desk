@@ -1,22 +1,61 @@
-.desk-entry{display:grid;min-height:100dvh;place-items:center;padding:24px;background:light-dark(#f3f4f6,#121315);color-scheme:light dark}
-.desk-entry form.panel{width:min(100%,390px);padding:clamp(22px,5vw,36px);border-radius:20px;box-shadow:0 16px 46px #0001}
+.desk-entry {
+ --entry-bg:#101012;
+ --entry-panel:#19191c;
+ --entry-text:#f5f5f6;
+ --entry-border:#38383e;
+ color-scheme:dark;
+ display:grid;
+ min-height:100dvh;
+ place-items:center;
+ padding:clamp(14px,4vw,40px);
+ background:radial-gradient(ellipse at 50% 18%,#ff991009,transparent 52%),var(--entry-bg);
+}
+html[data-theme=light] .desk-entry {
+ --entry-bg:#f6f6f7;
+ --entry-panel:#fff;
+ --entry-text:#1c1c20;
+ --entry-border:#dedee3;
+ color-scheme:light;
+}
+.desk-entry form.panel {
+ width:min(100%,410px);
+ min-width:0;
+ padding:clamp(22px,5vw,36px);
+ border-radius:20px;
+ background:var(--entry-panel)!important;
+ color:var(--entry-text)!important;
+ border:1px solid var(--entry-border);
+ box-shadow:0 16px 56px #00000012;
+}
 .desk-wordmark,.cloud-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.desk-wordmark{font-size:16px;font-weight:650;letter-spacing:-.03em;margin-bottom:12px}
+.desk-wordmark{font:650 21px system-ui;letter-spacing:-.045em;padding-bottom:20px;border-bottom:1px solid var(--entry-border)}
+.desk-wordmark img{border-radius:8px}
 .desk-entry h2,.desk-cloud h2,.desk-entry p,.desk-cloud p{margin:0}
-.desk-entry h2{font-size:26px;letter-spacing:-.04em}
-.desk-entry p{font-size:14px;line-height:1.45;opacity:.82}
-.desk-entry label{display:grid;gap:7px;font-size:14px;font-weight:550}
-.desk-entry input,.desk-entry .button{min-height:44px;width:100%;border-radius:10px}
-.desk-entry input:focus-visible,.desk-cloud summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-.desk-entry .text-button{justify-self:center}
+.desk-entry form.panel h2{margin:0!important;font-size:26px;letter-spacing:-.04em;color:inherit}
+.desk-entry p{font-size:14px;line-height:1.45}
+.desk-entry label,.entry-password{display:grid;gap:7px;font-size:14px;font-weight:550}
+.desk-entry form.panel input:not([type=checkbox]){
+ height:46px;width:100%;min-width:0;border-radius:10px;padding:0 14px;
+ background:var(--entry-bg)!important;color:inherit!important;border:1px solid var(--entry-border)!important;
+ font-size:16px;
+}
+.desk-entry .entry-password{position:relative}
+.desk-entry form.panel input#desk-password{padding-right:48px}
+.entry-password button{
+ position:absolute;bottom:1px;right:1px;width:44px;height:44px;
+ display:grid;place-content:center;background:transparent!important;border:none;color:inherit;opacity:.7;
+}
+.entry-password button:hover{opacity:1}
+.desk-entry .button.primary{
+ min-height:46px!important;border-radius:10px!important;background:var(--entry-text)!important;color:var(--entry-panel)!important;
+ font-size:15px;font-weight:600;border:none;
+}
+.desk-entry :focus-visible,.desk-cloud summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.desk-entry .text-button{justify-self:center;color:inherit!important;font-size:14px}
+.desk-entry .text-button:hover{text-decoration:underline;text-underline-offset:4px}
 .desk-cloud{display:flex;flex-direction:column;gap:16px;align-items:stretch}
 .desk-cloud .cloud-title h2{flex:1}
 .desk-cloud>label{display:flex;align-items:center;gap:10px;font-size:14px}
 .desk-cloud summary{cursor:pointer;font-weight:600;padding:12px 0;border-top:1px solid #8884}
 .desk-cloud input[hidden]{display:none!important}
 .desk-cloud select{width:auto;flex:1}
-
-.desk-entry form.panel{color-scheme:light;background:#fff!important;color:#151719!important}
-.desk-entry form.panel h2{margin-bottom:0!important}
-.desk-entry form.panel input{background:#fafafb!important;color:#151719!important;border:1px solid #d4d7dc!important}
-.desk-entry form.panel .text-button{color:#34383d!important}

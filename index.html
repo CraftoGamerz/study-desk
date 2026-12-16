@@ -2,9 +2,14 @@
 <html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#0f1012"/><meta name="color-scheme" content="dark"/><meta name="description" content="Your local study library, reading desk and revision planner."/><link rel="manifest" href="/manifest.webmanifest"/><link rel="icon" href="/study-desk.ico" sizes="any"/><title>Study Desk</title><style>
 #desk-loading{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:#101012;color:#eee;font:600 18px system-ui,sans-serif}
 html[data-theme="light"] #desk-loading{background:#fafafa;color:#222}
-#desk-loading::after{content:"";width:96px;height:3px;border-radius:4px;background:linear-gradient(90deg,transparent,currentColor,transparent) 0 0/50% 100% no-repeat #8883;animation:desk-load 900ms ease-in-out infinite alternate}
-@keyframes desk-load{to{background-position:100% 0}}
-@media(prefers-reduced-motion:reduce){#desk-loading::after{animation:none;background-position:center}}
+#desk-loading img{border-radius:16px}
+#desk-loading{font-size:24px;letter-spacing:-.045em;gap:12px}
+#desk-loading::after{
+ content:"";width:18px;height:18px;margin-top:12px;border-radius:50%;
+ border:2px solid #8884;border-top-color:currentColor;animation:desk-load .85s linear infinite
+}
+@keyframes desk-load{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#desk-loading::after{animation:none}}
 #root:not(:empty)+#desk-loading{display:none}
-</style><script>try{if(localStorage.getItem('study-theme')==='light')document.documentElement.dataset.theme='light'}catch{}</script>
-</head><body><div id="root"></div><div id="desk-loading" role="status" aria-label="Loading Study Desk">Study Desk</div><script type="module" src="/src/main.jsx"></script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/study-desk-sw.js',{scope:'/'}).catch(()=>{}));</script></body></html>
+</style><script>try{if(localStorage.getItem('study-theme')!=='dark')document.documentElement.dataset.theme='light'}catch{}</script>
+</head><body><div id="root"></div><div id="desk-loading" role="status" aria-label="Loading Study Desk"><img src="/study-desk-192.png" width="64" height="64" alt="">Study Desk</div><script type="module" src="/src/main.jsx"></script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/study-desk-sw.js',{scope:'/'}).catch(()=>{}));</script></body></html>

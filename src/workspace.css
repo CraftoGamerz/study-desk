@@ -95,3 +95,32 @@
  :root:root .app-shell:not(.sidebar-collapsed) .sidebar{box-shadow:10px 20px 46px #0002!important}
  :root:root .app-shell .desk-account .desk-menu{position:fixed;top:63px;right:12px}
 }
+
+:root:root .app-shell .brand-icon{background:transparent;width:24px;height:24px}
+.app-shell :is(.brand-icon,.compact-brand) img{border-radius:5px;flex:none}
+.app-shell :is(.global-search,.searchbox,.lm-search) input:focus-visible{
+ outline:2px solid color-mix(in srgb,var(--ink) 45%,transparent)!important;
+ outline-offset:2px;
+}
+.app-shell :is(.compact-nav,.sidebar,.desk-menu,.reader-controls,.player-actions,.toolbar) :focus-visible{
+ outline:2px solid currentColor!important;
+ outline-offset:2px;
+}
+@media (prefers-reduced-motion:no-preference){
+ @keyframes desk-reveal{from{opacity:0;transform:translateY(4px)}}
+ .desk-entry form.panel,.app-shell .desk-menu,.app-shell .switch-dialog{
+  animation:desk-reveal 155ms ease-out;
+ }
+ .app-shell .video-card-open img{transition:scale 200ms ease-out}
+ .app-shell :is(.compact-nav,.sidebar nav) button svg{transition:scale 150ms ease-out}
+ @media(hover:hover){
+  .app-shell .video-card-open:hover img{scale:1.025}
+  .app-shell :is(.compact-nav,.sidebar nav) button:hover svg{scale:1.08}
+ }
+ .app-shell :is(.button,.icon-button,.drawer-icon-action,.toolbar button):enabled:active,
+ .desk-entry button:enabled:active{scale:.97}
+}
+@media(pointer:coarse){
+ :root:root .app-shell{--desk-height:44px}
+ .app-shell :is(.desk-menu,.compact-nav) button{min-height:44px}
+}
