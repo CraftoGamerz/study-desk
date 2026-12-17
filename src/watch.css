@@ -183,7 +183,8 @@
 .lesson-track{position:relative;flex:1;height:36px;min-width:0}
 :root:root:root .study-player .lesson-track input{
  position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;min-height:0;
- margin:0;padding:0;touch-action:pan-y;appearance:none;
+ margin:0;padding:0;touch-action:pan-y;appearance:none;border-radius:0;
+ left:-2px;width:calc(100% + 4px);
 }
 .lesson-track input:disabled{cursor:default}
 .lesson-track-line,.lesson-thumb{
@@ -199,10 +200,18 @@
 .lesson-track[data-enabled=true]:is(:hover,:focus-within,[data-dragging=true]) .lesson-track-line{height:6px}
 .lesson-track:is(:focus-within,[data-dragging=true]) .lesson-thumb{box-shadow:0 0 0 5px var(--desk-hover)}
 .lesson-track:has(:focus-visible) .lesson-thumb{outline:2px solid currentColor;outline-offset:3px}
-.lesson-preview{
- position:absolute;bottom:100%;transform:translateX(-50%);color:#fff;background:#18181bea;
- padding:5px 9px;border:1px solid #ffffff29;border-radius:7px;pointer-events:none;
+.lesson-pointer{
+ position:absolute;top:50%;transform:translate(-50%,-50%);height:14px;width:2px;
+ background:currentColor;border-radius:2px;pointer-events:none;
 }
+.lesson-preview{
+ position:absolute;bottom:100%;z-index:3;transform:translateX(-50%);pointer-events:none;
+ display:flex;align-items:center;gap:9px;width:max-content;max-width:min(320px,100cqw - 16px);
+ box-sizing:border-box;padding:8px 11px;border-radius:10px;background:#19191bf7;color:#fafafa;
+ border:1px solid #ffffff20;box-shadow:0 4px 16px #0003;font:500 13px/1.4 system-ui;
+}
+.lesson-preview time{font-variant-numeric:tabular-nums;color:#ddd;flex:none;font-size:12px}
+.lesson-preview span{border-left:1px solid #ffffff38;padding-left:9px;white-space:normal;overflow-wrap:anywhere}
 :root:root:root .watch-workspace .player-caption{margin-top:6px}
 :root:root:root .watch-workspace .lesson-transport .transport-tools{
  width:auto;gap:3px;flex:none;flex-wrap:nowrap;align-items:center;
@@ -219,7 +228,7 @@
  .lesson-transport{gap:6px}
  :root:root:root .watch-workspace .lesson-transport .transport-tools select[aria-label="Playback speed"]{width:56px;padding:0 2px;font-size:12px}
 }
-@container(max-width:285px){
+@container(max-width:390px){
  .lesson-transport{flex-wrap:wrap;gap:0}
  .lesson-timeline{flex-basis:100%}
  .lesson-transport .transport-tools{margin-left:auto}

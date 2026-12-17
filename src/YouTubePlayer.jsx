@@ -88,7 +88,7 @@ export default function YouTubePlayer({openingCard,nextLesson,watchNext,reading,
   <div className="youtube-frame" ref={host}/>
  </div>
   <div className="lesson-transport">
-  <LessonTimeline record={display} ready={ready&&!error} command={command}/>
+  <LessonTimeline topics={guide} title={row.title} record={display} ready={ready&&!error} command={command}/>
   <div className="player-caption-controls transport-tools">
    {nextLesson&&<button className="lesson-next" aria-label={'Next lesson · '+nextLesson.title} title={'Next · '+nextLesson.title} onClick={()=>watchNext(nextLesson)}><SkipForward size={18}/></button>}<select aria-label='Playback speed' title='Playback speed' value={speed} onChange={e=>command.current?.('rate',Number(e.target.value))}>{rates.map(rate=><option key={rate} value={rate}>{rate}×</option>)}</select> <button className='cinema-control' title='Cinema mode' aria-label='Cinema mode' aria-pressed={cinema} onClick={onCinema}>{cinema?<Minimize2 size={20}/>:<Maximize2 size={20}/>}</button>
   </div>
