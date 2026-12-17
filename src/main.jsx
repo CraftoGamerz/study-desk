@@ -34,8 +34,9 @@ const readTheme=()=>{try{const t=localStorage.getItem(THEME_KEY);return t==='dar
 const applyTheme=t=>{document.documentElement.dataset.theme=t;};
 applyTheme(readTheme()||'light'); // runs before React renders, so no flash
 const HistoryIcon=Clock;
+const Routine=lazy(()=>import('./Routine.jsx'));
 const Reader=lazy(()=>import('./Reader.jsx'));
-const navigation=[['overview','Overview',LayoutDashboard],['continue','Reading queue',HistoryIcon],['library','Library',LibraryBig],['reading','Bookshelf',BookOpen],['assignments','Assignments',FileText],['sources','Connected folders',HardDrive],['planner','Study planner',CalendarDays],['focus','Focus room',Timer],['insights','Your progress',ChartNoAxesColumn],['settings','Settings & backup',Settings]];
+const navigation=[['overview','Overview',LayoutDashboard],['continue','Reading queue',HistoryIcon],['library','Library',LibraryBig],['reading','Bookshelf',BookOpen],['assignments','Assignments',FileText],['routine','Routine',CalendarDays],['sources','Connected folders',HardDrive],['planner','Study planner',CalendarDays],['focus','Focus room',Timer],['insights','Your progress',ChartNoAxesColumn],['settings','Settings & backup',Settings]];
 function App(){
  const [,refreshName]=useState(0);
  useEffect(()=>{const renamed=()=>refreshName(v=>v+1);window.addEventListener('desk-rename',renamed);return()=>window.removeEventListener('desk-rename',renamed)},[]);
@@ -56,12 +57,13 @@ useEffect(()=>{const fn=e=>{if(e.key===THEME_KEY&&(e.newValue==='dark'||e.newVal
   {view==='library'&&<Library key={(route.get('book')||route.get('collection')||'all')+':'+(route.get('sheet')||'')} catalog={catalog} state={state} update={update} route={route} go={go}/>}
   {view==='reader'&&<Suspense fallback={<div className="empty">Opening the PDF reader…</div>}><Reader catalog={catalog} state={state} update={update} route={route} go={go}/></Suspense>}
   {view==='sources'&&<Sources sources={sources} catalog={catalog} refresh={refresh} go={go}/>}
+  {view==='routine'&&<Suspense fallback={<div className="empty">Opening routine…</div>}><Routine state={state} update={update} go={go}/></Suspense>}
   {view==='assignments'&&<Assignments route={route} sources={sources} state={state} update={update} refresh={refresh} go={go}/>}
   {view==='planner'&&<Planner key={route.get("pdf")||"default"} route={route} catalog={catalog} state={state} update={update}/>}
   <Focus state={state} update={update} visible={view==='focus'}/>
   {view==='insights'&&<Insights catalog={catalog} state={state}/>}
   {view==='settings'&&<SettingsPanel restore={restore} catalog={catalog} state={state} update={update} sources={sources} go={go} theme={theme} setTheme={setTheme}/>}
-  {!['overview','library','reader','planner','focus','insights','settings','sources','assignments','continue','reading'].includes(view)&&<div className="empty"><h2>This page is not on your desk.</h2><button onClick={()=>go('overview')}>Go to overview</button></div>}
+  {!['overview','library','reader','planner','focus','insights','settings','sources','assignments','routine','continue','reading'].includes(view)&&<div className="empty"><h2>This page is not on your desk.</h2><button onClick={()=>go('overview')}>Go to overview</button></div>}
   <footer>Made for your next small step.<span>Local-first · Your files stay yours.</span></footer>
  </WorkspaceShell>;
 }

@@ -1,3 +1,4 @@
+import {connectBoard} from './coursework.mjs';
 import {pack} from './src/portableBackup.mjs';
 import {library} from './library.mjs';
 import {profiles} from './profiles.mjs';
@@ -129,6 +130,7 @@ let writeQueue=Promise.resolve();
 const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>state,resolveFile:book=>sourceManager.resolve(catalog.files[book.fileId],root),onCatalog:refreshCatalog,applyFields:fields=>{const job=writeQueue.then(async()=>{const before=state,next=applyExcelFields(state,catalog,fields);next.revision=state.revision+1;validState(next);await persist(next);state=next;if(process.env.STUDY_SYNC!=='0')await sync.queue(before,next);});writeQueue=job.catch(()=>{});return job;}});
 
 
+ const board=await connectBoard({app,dir,owner});
  const librarySync=await library({app,dir,owner,manager:sourceManager,refresh:refreshCatalog});
  return async(req,res,url,localOrigin)=>{
   if(req.method==='GET'&&url.pathname==='/api/backups'){
@@ -145,6 +147,16 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
    const saved=JSON.parse(await fsp.readFile(path.join(dir,name),'utf8'));
    if(saved.format==='study-desk')return json(res,200,saved);
    return json(res,200,{...pack(validState(saved),catalog),createdAt:new Date(Number(name.slice(7,-5))).toISOString()});
+  }
+  if(url.pathname==='/api/routine-template'&&req.method==='GET'){
+   const source=await fsp.readFile(path.join(app,'data','routine.json'),'utf8').catch(()=>null);
+   return json(res,200,{source});
+  }
+  if(url.pathname==='/api/coursework'){
+   if(!localOrigin||req.method!=='POST'||req.headers['x-desk-id']!==id)return json(res,403,{error:'Sign in first.'});
+   if(!board)return json(res,503,{error:'Connect the shared library to sync coursework.'});
+   try{return json(res,200,await board(JSON.parse((await body(req,8192)).toString())))}
+   catch(e){return json(res,400,{error:e.message})}
   }
   if(url.pathname==='/api/library-sync'){
    if(!localOrigin||req.method!=='POST'||req.headers['x-desk-id']!==id)return json(res,403,{error:'Sign in first.'});

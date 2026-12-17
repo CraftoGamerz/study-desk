@@ -4,7 +4,7 @@ import path from 'node:path';
 
 export async function apiRevision(app){
  const hash=createHash('sha256');
- for(const name of ['server.mjs','sources.mjs','profiles.mjs','library.mjs']){
+ for(const name of ['server.mjs','sources.mjs','profiles.mjs','library.mjs','coursework.mjs','src/routine.mjs']){
   hash.update(name);
   hash.update('\0');
   hash.update(await fs.readFile(path.join(app,name)));

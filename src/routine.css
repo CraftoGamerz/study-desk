@@ -1,0 +1,31 @@
+.routine{max-width:1120px;margin-inline:auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.routine :is(header,form,.workrow,.subject-choice,.weekline){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.routine :is(h1,h2){margin:0 auto 0 0}
+.routine header{padding:5px 0}
+.routine .panel>header+small{display:block;margin:6px 0 12px}
+.routine small{font-size:12px;color:var(--muted)}
+.routine :is(button,a){display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:36px;padding:6px 12px;border-radius:10px;font-size:13px;font-weight:550}
+.routine svg{width:16px;height:16px;flex:none}
+.routine :is(select,input,button,form){max-width:100%;min-width:0}
+.routine input[type=file][hidden]{display:none}
+.routine :is(button,select,input:not([type=checkbox])){border:1px solid var(--desk-line);border-radius:9px;padding:8px 11px}
+:root:root .app-shell .routine button:is([aria-pressed=true],:hover){background:var(--desk-hover)!important;color:var(--ink)!important}
+.routine form{background:var(--desk-hover);border-radius:14px;padding:16px;margin:15px 0}
+.routine form :is(strong,small){flex:1 0 100%}
+.routine form input:not([type=date]){flex:1 1 215px}
+.routine :is(.weekline,.workrow,.subject-choice){border-top:1px solid var(--desk-line);padding:14px 0;overflow-wrap:anywhere}
+.routine .workrow>div{display:grid;gap:3px;flex:1 1 240px}
+.routine .weekline strong{flex:0 0 95px;font-size:14px}
+.routine .weekline button{display:grid;gap:3px;text-align:left;justify-content:start;flex:1 1 108px;max-width:170px;min-height:86px}
+.routine .subject-choice small{margin-left:auto}
+.routine .subject-choice{cursor:pointer}
+@media(max-width:600px){.routine .weekline strong,.routine .workrow>div{flex-basis:100%}.routine .panel{padding:12px}.routine header select{flex-basis:100%}}
+
+@media(max-width:520px){
+ .routine>header:first-child h1{font-size:23px}
+ .routine>header:first-child button{padding:8px}
+ .routine>header:nth-child(2) button{flex:1;padding:8px 4px;font-size:12px;white-space:nowrap}
+ .routine>header:nth-child(2) button svg{display:none}
+ .routine form :is(select,input){width:100%}
+ .routine .panel h2{font-size:16px}
+}

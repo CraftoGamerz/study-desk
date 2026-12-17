@@ -1,3 +1,4 @@
+import {coursework} from './routine.mjs';
 import {validRects} from './annotationGeometry.mjs';
 export function safeResourceUrl(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!!u.hostname&&!u.username&&!u.password;}catch{return false;}}
 export const STATUSES=['todo','doing','done','revise'];
@@ -98,7 +99,7 @@ export function validState(s){
  for(const v of Object.values(videoStudy.subjects))if(!object(v)||!str(v.rowId,100)||!/^[\w-]{11}$/.test(v.videoId)||!str(v.updatedAt,40))fail('Invalid active video.');
  preferences.autoWatch??=true;preferences.watchStartSeconds??=60;preferences.watchEndSeconds??=120;
  if(typeof preferences.autoWatch!=='boolean'||!num(preferences.watchStartSeconds,300)||preferences.watchStartSeconds<10||!num(preferences.watchEndSeconds,300))fail('Invalid tracking preferences.');
- return {videoStudy,history,reading,annotations,preferences,schemaVersion:1,revision:Number.isInteger(s.revision)?s.revision:0,progress:s.progress,pages:s.pages,sessions:s.sessions,plans:s.plans,assignments,lastRead:s.lastRead||null};
+ return {coursework:coursework(s.coursework),videoStudy,history,reading,annotations,preferences,schemaVersion:1,revision:Number.isInteger(s.revision)?s.revision:0,progress:s.progress,pages:s.pages,sessions:s.sessions,plans:s.plans,assignments,lastRead:s.lastRead||null};
 }
 export function assignmentReminder(a,asOf=today()){if(a.archived||a.status==='submitted'||!a.dueDate)return null;const days=Math.round((Date.parse(a.dueDate)-Date.parse(asOf))/86400000);return days<0?{type:'overdue',days,label:`${Math.abs(days)} day${days===-1?'':'s'} overdue`}:days===0?{type:'today',days,label:'Due today'}:days<=a.reminderDays?{type:'soon',days,label:`Due in ${days} days`}:null;}
 

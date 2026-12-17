@@ -104,6 +104,10 @@ export function combine(current,incoming,mode,preferences){
   }
  }
  if(mode==='merge'){
+  const a=current.coursework,b=incoming.coursework;
+  if(b)result.coursework={...b,active:b.active||a?.active||'',
+   routines:[...new Map([...(a?.routines||[]),...b.routines].map(r=>[r.meta.routineId,r])).values()],
+   marks:{...a?.marks,...b.marks},cache:b.cache.length?b.cache:a?.cache||[]};
   for(const key of ['progress','reading','pages']){
    result[key]={...current[key],...incoming[key]};
   }

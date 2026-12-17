@@ -96,7 +96,7 @@ export default function BackupSettings({state,catalog,restore}){
   {candidate&&<div className="backup-preview" ref={previewBox}>
    <strong>{candidate.label}</strong>
    <Summary state={candidate.data}/>
-   <small>{candidate.data.annotations.length} annotations · {candidate.data.sessions.length} sessions · {candidate.data.plans.length} plans · {candidate.data.assignments.length} assignments</small>
+   <small>{candidate.data.annotations.length} annotations · {candidate.data.sessions.length} sessions · {candidate.data.plans.length} plans · {candidate.data.assignments.length} assignments · {candidate.data.coursework.routines.length} routines · {Object.keys(candidate.data.coursework.marks).length} coursework marks</small>
    {(candidate.missing>0||candidate.missingPdfs>0)&&<p role="status">{candidate.missing} task records and {candidate.missingPdfs} documents have no matching source. These records retain their original IDs.</p>}
    {!candidate.modern&&<small>Legacy backup · matches original IDs only</small>}
    <label>Restore mode<select value={mode} onChange={e=>setMode(e.target.value)}>

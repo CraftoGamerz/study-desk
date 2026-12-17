@@ -17,3 +17,6 @@ supabase/.temp/
 *.zip
 *.mp4
 *.pem
+
+board-access.json
+*.key

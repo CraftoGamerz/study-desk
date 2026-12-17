@@ -121,15 +121,11 @@ function PlayerResourceMenu({row}){
 }
 
 function TopicGuide({topics,duration,position,ready,seek}){
- const first=topics[0]?.ranges[0];
- if(!topics.length)return null;
- if(!first&&topics.length===1)return null;
+ const sections=topics.flatMap(t=>t.ranges);
+ const active=sections.find(range=>position>=range.start&&position<range.end);
+ if(!sections.length&&topics.length<=1)return null;
  return <details className="topic-guide">
-  <summary>
-   {first?'Watch '+clock(first.start)+' – '+clock(first.end):duration?'Full lesson · 0:00 – '+clock(duration):'Full lesson'}
-   {topics[0]?.ranges.length>1&&' · '+topics[0].ranges.length+' sections'}
-   {topics.length>1&&' · '+topics.length+' topics'}
-  </summary>
+  <summary>Topics · {topics.length}{active?' — '+active.label:sections.length?' · '+sections.length+' timed sections':''}</summary>
   {topics.map(({name,ranges})=><div key={name}>
    <strong>{name}</strong>
    {ranges.length===0&&<small>Full lesson{duration?' · 0:00 – '+clock(duration):''}</small>}
