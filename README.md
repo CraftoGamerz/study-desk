@@ -21,3 +21,8 @@ Settings → Source library checks for new PDF and XLSX files on sign-in, on ret
 ## Updates
 
 Enable GitHub notices in Settings. A successful initial check records the current main commit. Later changes appear on startup or within 15 minutes when the public API is available. Update manually after reviewing the changes. Stop the server, pull main, run npm ci and restart. Keep private files outside the tracked source tree.
+
+### Windows launch options
+Extract to a permanent folder. Run **Enable Startup.cmd** once to set up dependencies and add a per-user sign-in shortcut and a **Study Desk Class** desktop shortcut. The local server starts silently at login. Open the desktop shortcut whenever needed. Run the setup again after moving the folder.
+
+For manual use, run **Start Study Desk.cmd** for setup and **Run Study Desk.vbs** to reopen. **Disable Startup.cmd** removes the sign-in shortcut. **Stop Study Desk.cmd** stops this installation. Close the browser after saving before stopping. Check `.cache/startup.log` if startup fails.
