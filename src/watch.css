@@ -230,3 +230,16 @@
  .lesson-track{height:44px}
  .lesson-thumb{width:14px;height:14px;margin-left:-7px}
 }
+
+.topic-guide{font-size:13px;line-height:1.45;margin-top:8px}
+.topic-guide summary{cursor:pointer;color:var(--muted);padding:5px 0;width:fit-content}
+.topic-guide summary:hover{color:var(--ink)}
+.topic-guide>div{padding:10px 0;border-top:1px solid var(--desk-line)}
+.topic-guide strong,.topic-guide small{display:block;padding:4px 8px}
+:root:root:root .study-player .topic-guide button{
+ display:flex;align-items:baseline;text-align:left;gap:12px;width:100%;height:auto;
+ padding:8px;border-radius:8px;background:transparent!important;color:inherit;font-size:13px
+}
+.topic-guide button span{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+:root:root:root .study-player .topic-guide button:is(:hover,[aria-current=true]){background:var(--desk-surface)!important}
+@container(max-width:470px){.topic-guide button{flex-wrap:wrap;row-gap:2px!important}}

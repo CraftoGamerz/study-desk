@@ -1,3 +1,4 @@
+import {watchRanges,studyTime} from './lessonGuide.mjs';
 import {tasksOf,today} from './model.mjs';
 import {primaryVideo,videoKey,isLab,markTask} from './studyFlow.mjs';
 export const emptyVideoStudy=()=>({videos:{},subjects:{}});
@@ -34,7 +35,7 @@ function lessons(catalog){
   const time=String(field(/^duration/i)||'');
   const duration=/^(?:\d+:){1,2}\d{2}$/.test(time)?time.split(':').reduce((t,v)=>t*60+Number(v),0):0;
   const existing=group.get(key);
-  const entry={row,key,index:existing?.index??group.size,duration,title:field(/^video [—-]/i)||row.title,channel:field(/^channel/i)};
+  const entry={row,key,sections:watchRanges(row),index:existing?.index??group.size,duration,title:field(/^video [—-]/i)||row.title,channel:field(/^channel/i)};
   if(existing)existing.variants.push(entry);
   else group.set(key,{...entry,variants:[entry]});
  }
@@ -77,8 +78,11 @@ export function subjectQueues(catalog,state,scope,mode='classes',playing=null){
    const p=state.progress[(e||entry).row.id]||{};
    if(['done','revise'].includes(p.status)||p.revisedAt){done++;continue;}
    if(!e||e.key===playingKey)continue;
-   const record=state.videoStudy?.videos?.[e.key],duration=record?.duration||e.duration;
-   const remaining=Math.max(0,Math.ceil(duration-coverage(record)));
+   const record=state.videoStudy?.videos?.[e.key];
+   const fullLength=record?.duration||e.duration;
+   const {duration,remaining}=e.sections.length?studyTime(e.sections,record):{
+    duration:fullLength,remaining:Math.max(0,Math.ceil(fullLength-coverage(record)))
+   };
    if(feedMinutes&&(!duration||remaining>feedMinutes*60))continue;
    const due=p.reviewDate&&p.reviewDate<=date?p.reviewDate:'',doing=p.status==='doing';
    choices.push({...e,duration,remaining,due,doing,updated:record?.updatedAt||p.updatedAt||'',distance:(e.index-at+total)%total});

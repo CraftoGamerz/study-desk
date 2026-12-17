@@ -77,7 +77,7 @@ export default function VideoDashboard({catalog,state,update,route,go,scope,setS
  return <article className="video-study-card" key={pick.key}>
  <button className="video-card-open" style={{position:'relative'}} onClick={event=>watch(row,event)} aria-label={'Watch '+pick.title}>
  <VideoThumbnail url={primaryVideo(row)}/>
- {!!pick.duration&&<><span style={{position:'absolute',bottom:9,right:8,background:'#111e',color:'white',padding:'3px 6px',borderRadius:5,fontSize:12}}>{clock(pick.remaining)}{pick.duration!==pick.remaining?' left':''}</span>
+ {!!pick.duration&&<><span style={{position:'absolute',bottom:9,right:8,background:'#111e',color:'white',padding:'3px 6px',borderRadius:5,fontSize:12}}>{clock(pick.remaining)}{pick.duration!==pick.remaining?' left':pick.sections?.length?' focus':''}</span>
  <span style={{position:'absolute',bottom:0,left:0,height:3,background:'#ff6363',width:100*(1-pick.remaining/pick.duration)+'%'}}/></>}</button>
  <div className="video-card-body"><p className="eyebrow">{group.title} · {group.done}/{group.total} · {group.reason}</p>
  <h3><button className="text-button" onClick={event=>watch(row,event)}>{pick.title}</button></h3>

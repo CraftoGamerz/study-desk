@@ -1,14 +1,17 @@
+import {lessonGuide,openingSecond} from './lessonGuide.mjs';
+import {clock} from './lessons.mjs';
 import LessonTimeline from './LessonTimeline.jsx';
 import {SkipForward,Columns2} from 'lucide-react';
 import {PanelRight,Maximize2,Minimize2,X,Check,CheckCheck,NotebookPen,ExternalLink,Ellipsis,Search} from 'lucide-react';
 import {createRateRestorer} from './playbackRate.mjs';
-import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {primaryVideo,videoKey,markTask} from './studyFlow.mjs';
 import {applyPlayback,playbackSample,coverage,thresholds,markRevised,completeVideo} from './videoStudy.mjs';
 let apiPromise;
 function loadAPI(){if(window.YT?.Player)return Promise.resolve(window.YT);if(apiPromise)return apiPromise;apiPromise=new Promise((resolve,reject)=>{const timer=setTimeout(()=>{apiPromise=null;reject(Error('YouTube is taking too long to connect. Check your connection, then retry.'));},20000);const previous=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{clearTimeout(timer);previous?.();resolve(window.YT);};const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.onerror=()=>{clearTimeout(timer);apiPromise=null;script.remove();reject(Error('Could not load YouTube. Check your connection.'));};document.head.appendChild(script);});return apiPromise;}
 export default function YouTubePlayer({openingCard,nextLesson,watchNext,reading,row,catalog,state,update,onClose,pausedForSwitch=false,materialsOpen=false,onToggleMaterials,cinema=false,onCinema}){
 
+ const guide=useMemo(()=>lessonGuide(catalog,row),[catalog,row.id]);
  const [ready,setReady]=useState(false);
  const screen=useRef(null);
  const [poster,setPoster]=useState(()=>openingCard.current?.id===row.id?openingCard.current.src:null);
@@ -75,7 +78,7 @@ export default function YouTubePlayer({openingCard,nextLesson,watchNext,reading,
  }
  if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.target?.closest?.('input,textarea,select,[contenteditable=true],dialog[open],#row-dialog,.player-overflow-menu,.lesson-materials button,.material-drawer-heading button')||window.getSelection()?.toString())return;const action=e.code==='Space'?'toggle':e.key==='ArrowLeft'?'back':e.key==='ArrowRight'?'forward':e.key==='>'?'faster':e.key==='<'?'slower':null;if(!action)return;e.preventDefault();e.stopPropagation();if(e.repeat&&action==='toggle')return;command.current?.(action==='back'||action==='forward'?'seek':action,action==='back'?-5:5);};
  const external=e=>command.current?.(e.detail.action,e.detail.value);window.addEventListener('study-player-command',external);document.addEventListener('keydown',keys,true);
- loadAPI().then(YT=>{if(!alive)return;const mount=document.createElement('div');host.current.replaceChildren(mount);readyTimer=setTimeout(()=>{if(alive)setError('The player could not connect. Retry or open this video on YouTube.');},20000);player=playerRef.current=new YT.Player(mount,{width:'100%',height:'100%',videoId:id,playerVars:{origin:location.origin,playsinline:1,rel:0,start:Math.floor(record.current.position||0)},events:{onReady:()=>{clearTimeout(readyTimer);if(alive){setReady(true);sample();setMessage('Press Play to begin. Only playback in this player is tracked.');player.getIframe()?.setAttribute('title',row.title);rateRestorer=createRateRestorer({player,preferred:()=>desiredRate.current,invalidate:()=>{previous=null;}});const available=player.getAvailablePlaybackRates();setRates(available);const preferred=available.includes(desiredRate.current)?desiredRate.current:1;setRate(preferred);interval=setInterval(sample,500);}},onPlaybackRateChange:e=>{if(!alive)return;previous=null;if(rateRestorer?.correcting())return;const rate=Number(e.data);if(rate===1&&desiredRate.current!==1){clearTimeout(rateTimer);if(Date.now()-lastRateRestore>500){rateTimer=setTimeout(()=>{if(alive){lastRateRestore=Date.now();restoreRate();}},80);}return;}desiredRate.current=rate;setSpeed(rate);localStorage.setItem('study-playback-rate',String(rate));},onStateChange:e=>{if(!alive)return;if(pendingSeek===null&&[0,1,2].includes(e.data))intendedPlaying=e.data===1;if([1,2].includes(e.data))reconcileRate();setMessage(({1:'Playing · tracking watched sections',2:'Paused · progress saved',3:'Buffering · not counted',0:'Video ended',5:'Ready to play'})[e.data]||'Ready to play');sample();if(e.data!==1){save();previous=null;}},onError:e=>{clearTimeout(readyTimer);if(alive)setError(({100:'This video is unavailable.',101:'This creator does not allow embedded playback.',150:'This creator does not allow embedded playback.',153:'YouTube could not verify this browser’s player origin.'})[e.data]||'YouTube could not play this video.');}}});}).catch(e=>alive&&setError(e.message));
+ loadAPI().then(YT=>{if(!alive)return;const mount=document.createElement('div');host.current.replaceChildren(mount);readyTimer=setTimeout(()=>{if(alive)setError('The player could not connect. Retry or open this video on YouTube.');},20000);player=playerRef.current=new YT.Player(mount,{width:'100%',height:'100%',videoId:id,playerVars:{origin:location.origin,playsinline:1,rel:0,start:openingSecond(row,current.current.state,id)},events:{onReady:()=>{clearTimeout(readyTimer);if(alive){setReady(true);sample();setMessage('Press Play to begin. Only playback in this player is tracked.');player.getIframe()?.setAttribute('title',row.title);rateRestorer=createRateRestorer({player,preferred:()=>desiredRate.current,invalidate:()=>{previous=null;}});const available=player.getAvailablePlaybackRates();setRates(available);const preferred=available.includes(desiredRate.current)?desiredRate.current:1;setRate(preferred);interval=setInterval(sample,500);}},onPlaybackRateChange:e=>{if(!alive)return;previous=null;if(rateRestorer?.correcting())return;const rate=Number(e.data);if(rate===1&&desiredRate.current!==1){clearTimeout(rateTimer);if(Date.now()-lastRateRestore>500){rateTimer=setTimeout(()=>{if(alive){lastRateRestore=Date.now();restoreRate();}},80);}return;}desiredRate.current=rate;setSpeed(rate);localStorage.setItem('study-playback-rate',String(rate));},onStateChange:e=>{if(!alive)return;if(pendingSeek===null&&[0,1,2].includes(e.data))intendedPlaying=e.data===1;if([1,2].includes(e.data))reconcileRate();setMessage(({1:'Playing · tracking watched sections',2:'Paused · progress saved',3:'Buffering · not counted',0:'Video ended',5:'Ready to play'})[e.data]||'Ready to play');sample();if(e.data!==1){save();previous=null;}},onError:e=>{clearTimeout(readyTimer);if(alive)setError(({100:'This video is unavailable.',101:'This creator does not allow embedded playback.',150:'This creator does not allow embedded playback.',153:'YouTube could not verify this browser’s player origin.'})[e.data]||'YouTube could not play this video.');}}});}).catch(e=>alive&&setError(e.message));
  const hide=()=>{if(document.hidden){player?.pauseVideo?.();previous=null;save();}};document.addEventListener('visibilitychange',hide);
  return()=>{alive=false;clearTimeout(readyTimer);clearTimeout(rateTimer);rateRestorer?.dispose();clearInterval(interval);document.removeEventListener('visibilitychange',hide);document.removeEventListener('keydown',keys,true);window.removeEventListener('study-player-command',external);command.current=null;if(player?.getCurrentTime)record.current={...record.current,position:pendingSeek??player.getCurrentTime(),updatedAt:new Date().toISOString()};save(false);player?.destroy?.();playerRef.current=null;};
  },[id,retry]);
@@ -99,6 +102,8 @@ export default function YouTubePlayer({openingCard,nextLesson,watchNext,reading,
  <button title='Mark revised' aria-label='Mark revised' aria-pressed={!!state.progress[row.id]?.revisedAt} onClick={()=>update(s=>markRevised(s,catalog,row,!state.progress[row.id]?.revisedAt))}><CheckCheck size={21}/></button>
  </div>
  </div><PlayerResourceMenu row={row}/></div></div>
+ {!error&&<TopicGuide topics={guide} duration={display.duration} position={display.position}
+  ready={ready} seek={value=>command.current?.('seekTo',value)}/>}
  {error&&<div role="alert" className="lesson-error"><span>{error}</span><button onClick={()=>setRetry(n=>n+1)}>Retry</button><a href={primaryVideo(row)} target="_blank" rel="noreferrer">YouTube ↗</a></div>}
 
  </section>;
@@ -113,4 +118,25 @@ function PlayerResourceMenu({row}){
  <a href={'https://www.youtube.com/results?search_query='+encodeURIComponent(row.sheetName+' '+row.title)} target='_blank' rel='noreferrer' onClick={()=>setOpen(false)}><Search size={18}/><span>Search on YouTube</span></a>
  <a href={'#view=library&book='+row.bookId+'&sheet='+row.sheetId+'&row='+row.id} onClick={()=>setOpen(false)}><NotebookPen size={18}/><span>Topic notes</span></a>
  </div>}</div>;
+}
+
+function TopicGuide({topics,duration,position,ready,seek}){
+ const first=topics[0]?.ranges[0];
+ if(!topics.length)return null;
+ if(!first&&topics.length===1)return null;
+ return <details className="topic-guide">
+  <summary>
+   {first?'Watch '+clock(first.start)+' – '+clock(first.end):duration?'Full lesson · 0:00 – '+clock(duration):'Full lesson'}
+   {topics[0]?.ranges.length>1&&' · '+topics[0].ranges.length+' sections'}
+   {topics.length>1&&' · '+topics.length+' topics'}
+  </summary>
+  {topics.map(({name,ranges})=><div key={name}>
+   <strong>{name}</strong>
+   {ranges.length===0&&<small>Full lesson{duration?' · 0:00 – '+clock(duration):''}</small>}
+   {ranges.map(({start,end,label})=><button key={start} disabled={!ready||!duration||start>=duration}
+    aria-current={position>=start&&position<end?'true':undefined} onClick={()=>seek(start)}>
+    <span>{clock(start)} – {clock(duration?Math.min(end,duration):end)}</span>{label}
+   </button>)}
+  </div>)}
+ </details>;
 }
