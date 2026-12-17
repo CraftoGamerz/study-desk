@@ -1,3 +1,4 @@
+import {pack} from './src/portableBackup.mjs';
 import {library} from './library.mjs';
 import {profiles} from './profiles.mjs';
 import {createOcrService} from './ocr.mjs';
@@ -102,13 +103,27 @@ try{state=validState(JSON.parse(await fsp.readFile(statePath,'utf8')));}catch(e)
 let validIds,pdfIds;
 function refreshCatalog(){catalog=sourceManager.combined();validIds=new Map(catalog.workbooks.flatMap(b=>b.sheets.flatMap(s=>s.rows.filter(r=>r.task).map(r=>[r.id,r]))));pdfIds=new Map(catalog.pdfs.map(p=>[p.id,p.pageCount]));}
 refreshCatalog();
+const snapshotPattern=/^(?:backup-\d+|daily-\d{4}-\d{2}-\d{2}|before-import)\.json$/;
+async function snapshot(name,value){
+ const file=path.join(dir,name);
+ await fsp.writeFile(file+'.tmp',JSON.stringify(value));
+ await fsp.rename(file+'.tmp',file);
+}
+let savedDay='';
 async function persist(next){
  const tmp=statePath+'.tmp';
- await fsp.writeFile(tmp,JSON.stringify(next,null,2));
+ const day=new Date().toLocaleDateString('sv-SE');
+ if(day!==savedDay){
+  await snapshot('daily-'+day+'.json',pack(state.revision?state:next,catalog));
+  savedDay=day;
+ }
+ await fsp.writeFile(tmp,JSON.stringify(next));
  try{await fsp.copyFile(statePath,path.join(dir,`backup-${Date.now()}.json`));}catch(e){if(e.code!=='ENOENT')throw e;}
  await fsp.rename(tmp,statePath);
- const old=(await fsp.readdir(dir)).filter(f=>/^backup-\d+\.json$/.test(f)).sort().slice(0,-10);
- for(const f of old)await fsp.unlink(path.join(dir,f));
+ const files=await fsp.readdir(dir);
+ const old=files.filter(f=>/^backup-\d+\.json$/.test(f)).sort().slice(0,-10);
+ old.push(...files.filter(f=>/^daily-.*\.json$/.test(f)&&snapshotPattern.test(f)).sort().slice(0,-7));
+ for(const f of old)await fsp.unlink(path.join(dir,f)).catch(()=>{});
 }
 let writeQueue=Promise.resolve();
 const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>state,resolveFile:book=>sourceManager.resolve(catalog.files[book.fileId],root),onCatalog:refreshCatalog,applyFields:fields=>{const job=writeQueue.then(async()=>{const before=state,next=applyExcelFields(state,catalog,fields);next.revision=state.revision+1;validState(next);await persist(next);state=next;if(process.env.STUDY_SYNC!=='0')await sync.queue(before,next);});writeQueue=job.catch(()=>{});return job;}});
@@ -116,6 +131,21 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
 
  const librarySync=await library({app,dir,owner,manager:sourceManager,refresh:refreshCatalog});
  return async(req,res,url,localOrigin)=>{
+  if(req.method==='GET'&&url.pathname==='/api/backups'){
+   const files=(await fsp.readdir(dir)).filter(name=>snapshotPattern.test(name));
+   const list=await Promise.all(files.map(async name=>{
+    const stat=await fsp.stat(path.join(dir,name)).catch(()=>null);
+    return stat&&{name,time:stat.mtimeMs};
+   }));
+   return json(res,200,list.filter(Boolean).sort((a,b)=>b.time-a.time));
+  }
+  if(req.method==='GET'&&url.pathname.startsWith('/api/backups/')){
+   const name=url.pathname.slice('/api/backups/'.length);
+   if(!snapshotPattern.test(name))return json(res,404,{error:'Unknown backup.'});
+   const saved=JSON.parse(await fsp.readFile(path.join(dir,name),'utf8'));
+   if(saved.format==='study-desk')return json(res,200,saved);
+   return json(res,200,{...pack(validState(saved),catalog),createdAt:new Date(Number(name.slice(7,-5))).toISOString()});
+  }
   if(url.pathname==='/api/library-sync'){
    if(!localOrigin||req.method!=='POST'||req.headers['x-desk-id']!==id)return json(res,403,{error:'Sign in first.'});
    if(!librarySync)return json(res,200,{connected:false});
@@ -151,7 +181,7 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
     refreshCatalog();return json(res,200,{ok:true});
    }catch(e){return json(res,400,{error:e.message});}
   }
-  if(url.pathname==='/api/sync'&&req.method==='GET')return json(res,200,sync.status());
+  if(url.pathname==='/api/sync'&&req.method==='GET')return json(res,200,{...sync.status(),revision:state.revision});
   if(url.pathname==='/api/sync'&&req.method==='POST'){try{const input=JSON.parse((await body(req)).toString('utf8')||'{}');if(input.bookId)await sync.resolve(input.bookId,input.choice);else{await sync.drain();await sync.scan(true);}return json(res,200,sync.status());}catch(e){return json(res,400,{error:e.message});}}
   const cellRoute=url.pathname.match(/^\/api\/workbooks\/([A-Za-z0-9]+)\/cells$/);
   if(cellRoute&&req.method==='PATCH'){try{return json(res,200,await sync.edit(cellRoute[1],JSON.parse((await body(req)).toString('utf8'))));}catch(e){return json(res,/CONFLICT/.test(e.message)?409:/LOCKED|permission|EACCES/i.test(e.message)?423:400,{error:e.message});}}
@@ -199,6 +229,10 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
     }
     for(const id of Object.keys(next.pages)){
      const [pid,n]=id.split(':');if(pdfIds.has(pid)&&(+n<1||+n>pdfIds.get(pid)))return json(res,400,{error:'Page is outside the document.'});
+    }
+    if(input.restore===true){
+     const previous=validState({...state,preferences:input.priorPreferences??state.preferences});
+     await snapshot('before-import.json',pack(previous,catalog));
     }
     next.revision=state.revision+1;const before=state;await persist(next);state=next;if(process.env.STUDY_SYNC!=='0')await sync.queue(before,next);json(res,200,{revision:state.revision});
    });writeQueue=job.catch(()=>{});await job;return;

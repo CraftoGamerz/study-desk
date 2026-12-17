@@ -84,6 +84,12 @@ export function validState(s){
  if(preferences.studySplit!==undefined&&!['video','balanced','reader'].includes(preferences.studySplit))fail('Invalid split layout.');
  if(preferences.moduleHolds!==undefined&&(!object(preferences.moduleHolds)||Object.values(preferences.moduleHolds).some(v=>!Array.isArray(v)||v.some(m=>typeof m!=='string'))))fail('Invalid module selection.');
  if(preferences.moduleBypass!==undefined&&(!object(preferences.moduleBypass)||Object.values(preferences.moduleBypass).some(v=>typeof v!=='boolean')))fail('Invalid module mode.');
+ if(preferences.device!==undefined){
+  const d=preferences.device;
+  if(!object(d)||!['compact','normal'].includes(d.density)||typeof d.collapsed!=='boolean'||
+   typeof d.notify!=='boolean'||typeof d.sync!=='boolean'||!num(d.speed,4)||d.speed<0.25||
+   ![15,25,45,60].includes(d.focus))fail('Invalid device preferences.');
+ }
  preferences.cinemaMode??=false;if(typeof preferences.cinemaMode!=='boolean')fail('Invalid cinema mode.');
  preferences.theme??='light';preferences.pdfTone??='original';preferences.defaultSemester??='Semester 3';if(!['light','dark'].includes(preferences.theme)||!['original','soft','night'].includes(preferences.pdfTone)||!/^Semester [3-7]$/.test(preferences.defaultSemester))fail('Invalid appearance or semester.');
  const videoStudy=s.videoStudy||{videos:{},subjects:{}};

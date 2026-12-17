@@ -1,3 +1,4 @@
+import {changeDevice} from './devicePreferences.mjs';
 import {Cloud,RefreshCw,Upload} from 'lucide-react';
 import './account.css';
 import React,{useEffect,useState} from 'react';
@@ -116,8 +117,8 @@ export default function Sharing(){
  <div className="cloud-title"><Cloud size={22}/><h2>Source library</h2>
  <button className="button secondary" aria-label="Sync now" title="Sync now" disabled={busy} onClick={()=>sync()}><RefreshCw size={17}/></button></div>
  <p role="status" className="small muted">{busy?'Checking library…':info.error|| (info.connected?info.count+' files · Checked '+new Date(info.checked).toLocaleTimeString():'Local folders only')}</p>
- <label><input type="checkbox" defaultChecked={localStorage[noticeKey()+'-auto']!=='off'} onChange={e=>{localStorage[noticeKey()+'-auto']=e.target.checked?'on':'off';if(e.target.checked)sync()}}/> Sync new files automatically</label>
-  <label><input type="checkbox" defaultChecked={localStorage[noticeKey()]==='yes'} onChange={e=>{localStorage[noticeKey()]=e.target.checked?'yes':'no';window.dispatchEvent(new Event('desk-check'))}}/> Notify me of new GitHub commits</label>
+ <label><input type="checkbox" defaultChecked={localStorage[noticeKey()+'-auto']!=='off'} onChange={e=>{changeDevice('sync',e.target.checked?'on':'off');if(e.target.checked)sync()}}/> Sync new files automatically</label>
+  <label><input type="checkbox" defaultChecked={localStorage[noticeKey()]==='yes'} onChange={e=>{changeDevice('notify',e.target.checked?'yes':'no');window.dispatchEvent(new Event('desk-check'))}}/> Notify me of new GitHub commits</label>
 
  {info.publish&&<details><summary>Publish a source</summary>
  <div className="cloud-title"><select aria-label="Publish to semester" value={sem} onChange={e=>setSem(e.target.value)}>{[1,2,3,4,5,6,7,8].map(i=><option key={i} value={i}>Semester {i}</option>)}</select>

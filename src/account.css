@@ -59,3 +59,37 @@ html[data-theme=light] .desk-entry {
 .desk-cloud summary{cursor:pointer;font-weight:600;padding:12px 0;border-top:1px solid #8884}
 .desk-cloud input[hidden]{display:none!important}
 .desk-cloud select{width:auto;flex:1}
+
+.backup-settings,.backup-preview{display:grid;gap:14px;align-content:start;min-width:0;overflow-wrap:anywhere}
+.backup-settings :is(h2,h3,p,dl,dd){margin:0}
+.backup-settings small,.backup-totals dt{font-size:12px;color:var(--muted)}
+.backup-settings input[hidden]{display:none!important}
+.backup-totals{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.backup-totals div{display:flex;flex-direction:column-reverse;gap:2px}
+.backup-totals dd{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+.backup-preview{padding:14px;background:var(--desk-surface);border-radius:12px}
+.backup-preview label,.backup-heading,.backup-list>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.backup-preview select{width:auto;max-width:100%;margin-left:auto}
+.backup-heading{border-top:1px solid var(--desk-line);padding-top:12px}
+.backup-heading h3{flex:1;font-size:15px}
+.backup-list{max-height:218px;overflow:auto;overscroll-behavior:contain}
+.backup-list>div{padding:4px 0}
+:root:root .backup-list button:first-child{
+ display:grid;text-align:left;gap:2px;flex:1;padding:7px 9px;
+ background:transparent!important;color:inherit;border:0;box-shadow:none;border-radius:8px
+}
+:root:root .backup-list button:first-child:hover{background:var(--desk-surface)!important}
+
+.desk-settings .desk-tools{grid-template-columns:minmax(0,1fr)}
+.desk-settings .panel{min-width:0;overflow-wrap:anywhere}
+.desk-settings .backup-settings h2{margin:0!important}
+.desk-settings .desk-cloud>label{flex-wrap:wrap}
+.desk-settings .desk-cloud select{min-width:0}
+@media(max-width:540px){
+ .desk-settings .desk-tools .panel>label{flex-wrap:wrap}
+ .desk-settings .desk-tools .panel>label select{width:100%;max-width:none}
+ .desk-settings .desk-tools .panel>label:has(input){flex-wrap:nowrap}
+ .desk-settings .button-row{flex-wrap:wrap}
+ :root:root .app-shell .backup-settings>.button-row button{font-size:12px!important;padding-inline:8px!important}
+ .desk-settings pre{white-space:pre-wrap}
+}

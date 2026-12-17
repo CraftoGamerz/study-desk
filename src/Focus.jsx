@@ -1,3 +1,4 @@
+import {deviceChanged} from './devicePreferences.mjs';
 import {DateInput} from './fields.jsx';
 import React,{useEffect,useState} from 'react';
 import {Play,Pause,RotateCcw,Check,Plus,Trash2} from 'lucide-react';
@@ -6,8 +7,9 @@ const initial=()=>{const fallback={duration:25,remaining:1500,end:null,label:''}
 export default function Focus({state,update,visible}){
  const [timer,setTimer]=useState(initial),[now,setNow]=useState(Date.now()),[message,setMessage]=useState(''),[manual,setManual]=useState({date:today(),minutes:25,label:''});
  const remaining=timer.end?Math.max(0,Math.ceil((timer.end-now)/1000)):timer.remaining;
- useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),500);return()=>clearInterval(t);},[]);
+ useEffect(()=>{if(!timer.end)return;setNow(Date.now());const t=setInterval(()=>setNow(Date.now()),500);return()=>clearInterval(t);},[timer.end]);
  useEffect(()=>{try{localStorage.setItem('study-desk-timer-'+window.deskId,JSON.stringify(timer));}catch{}},[timer]);
+ useEffect(()=>{if(timer.duration!==state.preferences.device?.focus)deviceChanged()},[timer.duration]);
  useEffect(()=>{if(timer.end&&remaining===0){setTimer(t=>({...t,end:null,remaining:0}));setMessage('Session complete. Log it when you are ready.');}},[remaining,timer.end]);
  const log=(minutes,label,date=today())=>{if(!Number.isFinite(minutes)||minutes<=0||minutes>1440)return;update(s=>({...s,sessions:[...s.sessions,{id:crypto.randomUUID(),date,minutes,label:label.trim()||'Independent study'}]}));setMessage(`${minutes} minutes added to your study history.`);};
  const reset=()=>setTimer(t=>({...t,end:null,remaining:t.duration*60}));

@@ -95,7 +95,7 @@
  color:inherit!important;box-shadow:none!important;background:transparent!important;border:0!important;height:32px!important;min-height:32px!important;min-width:0!important;
  width:32px!important;display:inline-flex!important;align-items:center;justify-content:center;padding:0!important;border-radius:8px!important;cursor:pointer;font-size:13px!important;flex:none
 }
-:root:root:root .app-shell .reader-controls :is(button:hover,button[aria-pressed=true],.pdf-icon-select:hover,.pdf-zoom-set,form){
+:root:root:root .app-shell .reader-controls :is(button:hover,button[aria-pressed=true],.pdf-icon-select:hover,form){
  background:var(--desk-hover)!important;border-radius:9px
 }
 :root:root:root .app-shell .reader-controls .pdf-icon-select{position:relative}
@@ -166,7 +166,15 @@
 /* Lesson timeline and playback controls */
 :root:root:root .watch-primary .study-player{animation:none}
 .watch-primary .player-screen{position:relative;z-index:1;background:#080808;border-radius:12px}
-.lesson-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;border-radius:inherit}
+.lesson-poster,.lesson-poster img{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;border-radius:inherit
+}
+.lesson-poster[data-fade=true]{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .lesson-poster{transition:opacity 170ms ease-out}
+ .lesson-poster img+img{animation:poster-detail 150ms ease-out}
+ @keyframes poster-detail{from{opacity:0}}
+}
 .watch-primary .player-screen .lesson-poster{z-index:1}
 .lesson-transport,.lesson-timeline{display:flex;align-items:center;min-width:0}
 .lesson-transport{gap:14px;margin-top:6px;position:relative;z-index:2}
@@ -243,3 +251,15 @@
 .topic-guide button span{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 :root:root:root .study-player .topic-guide button:is(:hover,[aria-current=true]){background:var(--desk-surface)!important}
 @container(max-width:470px){.topic-guide button{flex-wrap:wrap;row-gap:2px!important}}
+
+:root:root:root .app-shell .reader-main .reader-controls .pdf-zoom-set,
+:root:root:root .app-shell .reader-main .reader-controls :is(.pdf-zoom-set button,.pdf-zoom-set select,button[aria-label$="ullscreen PDF"]){
+ background:transparent!important;box-shadow:none!important;border:0!important;color:inherit!important
+}
+:root:root:root .reader-main .reader-controls :is(.pdf-zoom-set button,button[aria-label$="ullscreen PDF"]) svg{
+ width:16px;height:16px;stroke-width:1.65;opacity:.74
+}
+:root:root:root .app-shell .reader-main .reader-controls :is(.pdf-zoom-set button,.pdf-zoom-set select,button[aria-label$="ullscreen PDF"]):is(:hover,:focus-visible):enabled{
+ background:var(--desk-surface)!important
+}
+.reader-main .pdf-zoom-set button:disabled{opacity:.38;cursor:default!important}
