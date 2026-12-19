@@ -4,8 +4,8 @@ import {randomBytes} from 'node:crypto';
 
 export async function connectBoard({app,dir,owner}){
  const config=process.env.STUDY_LIBRARY_CONFIG||path.resolve(app,'../Credentials/desk-library.json');
- const cfg=await fs.readFile(config,'utf8').then(JSON.parse).catch(()=>
-  fs.readFile(path.join(app,'board-access.json'),'utf8').then(JSON.parse).catch(()=>null));
+ const cfg=await fs.readFile(path.join(app,'board-access.json'),'utf8').then(JSON.parse).catch(()=>
+  fs.readFile(config,'utf8').then(JSON.parse).catch(()=>null));
  if(!cfg?.read||!/^https:\/\/[a-z0-9]+\.supabase\.co\/functions\/v1\/desk-library$/.test(cfg.url))return null;
  const file=path.join(dir,'coursework.key');
  await fs.writeFile(file,randomBytes(32).toString('hex'),{flag:'wx',mode:0o600}).catch(e=>{if(e.code!=='EEXIST')throw e});

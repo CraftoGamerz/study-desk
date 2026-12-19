@@ -23,10 +23,13 @@ async function sync(file,sem){
  if(busy)return;
  busy=true;announce();
  try{
+  const check=await fetch('/api/class-sync',{method:'POST'});
+  const report=await check.json();
+  if(report.changed)window.dispatchEvent(new Event('study-catalog-refresh'));
   const res=await fetch('/api/library-sync'+(file?'?file='+encodeURIComponent(sem+'/'+file.name):''),{method:'POST',body:file});
   const result=await res.json();
   if(!res.ok)throw Error(result.error);
-  info=result;
+  info={...result,classError:!check.ok?'Class sync unavailable. Using saved resources.':report.failed?'One or more resources need a retry.':''};
   if(result.added)window.dispatchEvent(new Event('study-catalog-refresh'));
  }catch(e){info={...info,error:e.message}}
  finally{busy=false;announce()}
@@ -38,7 +41,7 @@ export function Notices(){
  useEffect(()=>{
 
   const auto=()=>{if(!document.hidden&&localStorage[noticeKey()+'-auto']!=='off')sync()};
-  auto();const poll=setInterval(auto,180000);
+  auto();const poll=setInterval(auto,60000);
   document.addEventListener('visibilitychange',auto);
   async function check(){
    if(localStorage[noticeKey()]!=='yes'){set('');return}
@@ -110,17 +113,21 @@ function IndividualSharing(){
  </>}</fieldset><p role="status">{busy?'Connecting…':message}</p></section>
 }
 
-export default function Sharing(){
+export default function Sharing({room}){
  const [,redraw]=useState(0),[sem,setSem]=useState('4');
  useEffect(()=>{const update=()=>redraw(x=>x+1);window.addEventListener('desk-library',update);return()=>window.removeEventListener('desk-library',update)},[]);
  return <section className="panel desk-cloud">
- <div className="cloud-title"><Cloud size={22}/><h2>Source library</h2>
+ <div className="cloud-title"><Cloud size={22}/><h2>{room&&!room.admin?"Class resources":"Source library"}</h2>
  <button className="button secondary" aria-label="Sync now" title="Sync now" disabled={busy} onClick={()=>sync()}><RefreshCw size={17}/></button></div>
- <p role="status" className="small muted">{busy?'Checking library…':info.error|| (info.connected?info.count+' files · Checked '+new Date(info.checked).toLocaleTimeString():'Local folders only')}</p>
+ <p role="status" className="small muted">{busy?'Checking library…':info.error|| (info.connected?info.count+' files · Checked '+new Date(info.checked).toLocaleTimeString():room&&!room.admin?'Class library':'Local folders only')}</p>
  <label><input type="checkbox" defaultChecked={localStorage[noticeKey()+'-auto']!=='off'} onChange={e=>{changeDevice('sync',e.target.checked?'on':'off');if(e.target.checked)sync()}}/> Sync new files automatically</label>
   <label><input type="checkbox" defaultChecked={localStorage[noticeKey()]==='yes'} onChange={e=>{changeDevice('notify',e.target.checked?'yes':'no');window.dispatchEvent(new Event('desk-check'))}}/> Notify me of new GitHub commits</label>
 
- {info.publish&&<details><summary>Publish a source</summary>
+ {room?.admin&&<a className="button" href="#view=admin">Class admin</a>}
+ {room&&!room.admin&&<><small>Profile code · {room.id?.slice(0,10)||'Awaiting sync'} · {room.revision!=null?'Revision '+room.revision:'Offline'}</small>
+ <p className="small muted">Class sync shares a random profile code, last check-in and update status. Your name and marks stay local. Class appearance overrides clear when released.</p></>}
+ {info.classError&&<p role="status">{info.classError}</p>}
+ {info.publish&&<details><summary>Add private master</summary>
  <div className="cloud-title"><select aria-label="Publish to semester" value={sem} onChange={e=>setSem(e.target.value)}>{[1,2,3,4,5,6,7,8].map(i=><option key={i} value={i}>Semester {i}</option>)}</select>
  <button type="button" className="button secondary" disabled={busy} onClick={()=>document.getElementById('desk-source-upload').click()}><Upload size={16}/> Choose file</button><input id="desk-source-upload" type="file" hidden disabled={busy} accept=".pdf,.xlsx" onChange={e=>{const file=e.target.files[0];e.target.value='';if(file&&confirm('Publish '+file.name+' to all linked profiles for Semester '+sem+'? Only share clean files.'))sync(file,sem)}}/></div></details>}
  {client&&import.meta.env.VITE_INDIVIDUAL_SHARING==='true'&&<details><summary>Individual access</summary><IndividualSharing/></details>}

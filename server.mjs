@@ -1,3 +1,4 @@
+import {classroom} from './classroom.mjs';
 import {connectBoard} from './coursework.mjs';
 import {pack} from './src/portableBackup.mjs';
 import {library} from './library.mjs';
@@ -131,6 +132,7 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
 
 
  const board=await connectBoard({app,dir,owner});
+ const room=board?await classroom({app,dir,owner}):null;
  const librarySync=await library({app,dir,owner,manager:sourceManager,refresh:refreshCatalog});
  return async(req,res,url,localOrigin)=>{
   if(req.method==='GET'&&url.pathname==='/api/backups'){
@@ -147,6 +149,15 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
    const saved=JSON.parse(await fsp.readFile(path.join(dir,name),'utf8'));
    if(saved.format==='study-desk')return json(res,200,saved);
    return json(res,200,{...pack(validState(saved),catalog),createdAt:new Date(Number(name.slice(7,-5))).toISOString()});
+  }
+  if(['/api/class-sync','/api/class-admin'].includes(url.pathname)){
+   if(!localOrigin||req.method!=='POST'||req.headers['x-desk-id']!==id)return json(res,403,{error:'Profile required.'});
+   const admin=url.pathname==='/api/class-admin';
+   if(admin&&!room?.admin)return json(res,403,{error:'Owner required.'});
+   try{
+    if(!admin)return json(res,200,room?await room.sync():{});
+    return json(res,200,await room.manage(url.searchParams.get('op'),url.searchParams,await body(req,52428800)));
+   }catch(e){return json(res,400,{error:e.message})}
   }
   if(url.pathname==='/api/routine-template'&&req.method==='GET'){
    const source=await fsp.readFile(path.join(app,'data','routine.json'),'utf8').catch(()=>null);
@@ -202,7 +213,7 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
    try{const input=JSON.parse((await body(req,6*1024*1024)).toString('utf8'));return json(res,200,await recognizeCrop(input.image));}catch(e){return json(res,e.status||400,{error:e instanceof SyntaxError?'Invalid OCR request.':e.status?e.message:'OCR is unavailable. Check the local credential file.'});}
   }
 
-  if(url.pathname==='/api/catalog'&&req.method==='GET')return json(res,200,catalog);
+  if(url.pathname==='/api/catalog'&&req.method==='GET')return json(res,200,room?.merge(catalog)??catalog);
   if(url.pathname==='/api/state'&&req.method==='GET')return json(res,200,state);
   if(url.pathname==='/api/sources'&&req.method==='GET')return json(res,200,{sources:sourceManager.list(),defaultAssignmentPath:path.join(root,'Assignment')});
   if(url.pathname==='/api/sources'&&req.method==='POST'){
@@ -251,6 +262,8 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
   }
   if(url.pathname.startsWith('/api/file/')&&['GET','HEAD'].includes(req.method)){
    const id=url.pathname.slice('/api/file/'.length),entry=catalog.files[id];
+   const managed=room?.locate(id);
+   if(managed)return file(res,req,managed.target,managed.mime,url.searchParams.has('download'));
    if(!entry)return json(res,404,{error:'File is not in the study catalog.'});
    const target=await sourceManager.resolve(entry,root);
    return await file(res,req,target,entry.mime,url.searchParams.has('download')||entry.mime==='application/octet-stream');

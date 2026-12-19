@@ -6,6 +6,7 @@ function check(file,data){
  if(!valid(file)||data.length>52428800||!data.subarray(0,5).toString().startsWith(/\.pdf$/i.test(file)?'%PDF-':'PK'))throw Error('Choose a PDF or Excel workbook up to 50 MB.');
 }
 export async function library({app,dir,owner,manager,refresh,request=fetch}){
+ if(await fs.stat(path.join(app,'board-access.json')).catch(()=>null))return null;
  const config=process.env.STUDY_LIBRARY_CONFIG||path.resolve(app,'../Credentials/desk-library.json');
  const cfg=await fs.readFile(config,'utf8').then(JSON.parse).catch(()=>null);
  if(!cfg?.read||!/^https:\/\/[a-z0-9]+\.supabase\.co\/functions\/v1\/desk-library$/.test(cfg.url))return null;
