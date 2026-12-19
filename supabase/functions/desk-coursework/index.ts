@@ -12,6 +12,16 @@ Deno.serve(async req=>{
  const data=await req.json().catch(()=>null);
  if(!data)return fail(400);
  const {op,id,version,routine,subject,label,title,kind,due,link}=data;
+ let readOnly=false;
+ if(!admin){
+  const res=await fetch(Deno.env.get('SUPABASE_URL')+'/rest/v1/desk_class?id=eq.1&select=document',{headers});
+  if(!res.ok)return fail(503);
+  const [{document:doc}]=await res.json();
+  const profile=author.slice(0,24);
+  if([doc.access?.class,doc.access?.[profile]].some(h=>h&&(!h.until||h.until>Date.now())))return fail(423);
+  readOnly=!!(doc.policy.boardReadOnly||doc.profiles[profile]?.boardReadOnly);
+  if(readOnly&&op!=='list')return fail(403);
+ }
  if(op!=='list'){
   if(!['add','edit','delete'].includes(op))return fail(400);
   const add=op==='add',remove=op==='delete';
@@ -25,7 +35,7 @@ Deno.serve(async req=>{
    }
    if(![title,label].every(v=>typeof v==='string'&&v.trim()&&v.length<=180)||
     ![routine,subject].every(v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(v))||
-    !['Lab','Theory'].includes(kind)||typeof due!=='string'||(due&&!/^\d{4}-\d\d-\d\d$/.test(due))||
+    !['Lab','Theory'].includes(kind)||typeof due!=='string'||(due&&(!/^\d{4}-\d\d-\d\d$/.test(due)||!Number.isFinite(Date.parse(due))||new Date(due).toISOString().slice(0,10)!==due))||
     typeof link!=='string'||link.length>2048||(link&&!/^https:\/\/(drive|docs)\.google\.com\/[^\s?#]+/i.test(link)))return fail(400);
   }
   const filter=add?'':'?id=eq.'+id+'&version=eq.'+version+(admin&&data.moderate===true?'':'&author=eq.'+author);
@@ -38,5 +48,5 @@ Deno.serve(async req=>{
  const res=await fetch(root+'?order=updated.desc,id.asc&limit=1000',{headers});
  if(!res.ok)return fail(502);
  const rows=await res.json();
- return Response.json({admin,items:rows.map(({author:owner,...rest}:Record<string,unknown>)=>({...rest,mine:owner===author}))});
+ return Response.json({admin,readOnly,items:rows.map(({author:owner,...rest}:Record<string,unknown>)=>({...rest,mine:owner===author}))});
 });

@@ -1,3 +1,4 @@
+import {version,newer} from './release.mjs';
 import {changeDevice} from './devicePreferences.mjs';
 import {Cloud,RefreshCw,Upload} from 'lucide-react';
 import './account.css';
@@ -19,30 +20,36 @@ export function linkProfile(id){
 const unwrap=({data,error})=>{if(error)throw error;return data};
 let info={},busy=false;
 function announce(){window.dispatchEvent(new Event('desk-library'))}
-async function sync(file,sem){
+async function sync(file,sem,defer=false){
  if(busy)return;
  busy=true;announce();
  try{
-  const check=await fetch('/api/class-sync',{method:'POST'});
+  const check=await fetch('/api/class-sync'+(defer?'?files=defer':''),{method:'POST'});
   const report=await check.json();
   if(report.changed)window.dispatchEvent(new Event('study-catalog-refresh'));
+  if(!check.ok)throw Error(report.error||'Class sync unavailable. Saved resources remain available.');
+  if(report.unconfigured)throw Error('Restore board-access.json from the original class ZIP.');
+  if(defer){info={...info,error:'',classError:'',lastCheck:Date.now()};return}
   const res=await fetch('/api/library-sync'+(file?'?file='+encodeURIComponent(sem+'/'+file.name):''),{method:'POST',body:file});
   const result=await res.json();
   if(!res.ok)throw Error(result.error);
-  info={...result,classError:!check.ok?'Class sync unavailable. Using saved resources.':report.failed?'One or more resources need a retry.':''};
+  info={...result,lastCheck:Date.now(),classError:report.failed?'One or more resources need a retry.':''};
   if(result.added)window.dispatchEvent(new Event('study-catalog-refresh'));
  }catch(e){info={...info,error:e.message}}
  finally{busy=false;announce()}
 }
 const noticeKey=()=> 'deskNotify-'+window.deskId;
 const repo='CraftoGamerz/study-desk';
-export function Notices(){
+export function Notices({room}){
+ const [dismissed,dismiss]=useState('');
+ const release=room?.release;
+ const notice=release&&newer(release.version)&&dismissed!==release.date;
  const [commit,set]=useState('');
  useEffect(()=>{
 
-  const auto=()=>{if(!document.hidden&&localStorage[noticeKey()+'-auto']!=='off')sync()};
+  const auto=()=>{if(!document.hidden)sync(null,null,localStorage[noticeKey()+'-auto']==='off')};
   auto();const poll=setInterval(auto,60000);
-  document.addEventListener('visibilitychange',auto);
+  document.addEventListener('visibilitychange',auto);window.addEventListener('online',auto);
   async function check(){
    if(localStorage[noticeKey()]!=='yes'){set('');return}
    try{
@@ -55,8 +62,13 @@ export function Notices(){
    }catch{}
   }
   check();const timer=setInterval(check,900000);window.addEventListener('desk-check',check);
-  return ()=>{clearInterval(timer);clearInterval(poll);document.removeEventListener('visibilitychange',auto);window.removeEventListener('desk-check',check)};
+  return ()=>{clearInterval(timer);clearInterval(poll);window.removeEventListener('online',auto);document.removeEventListener('visibilitychange',auto);window.removeEventListener('desk-check',check)};
  },[]);
+ if(notice)return <aside className="panel" role="status" style={{position:'fixed',bottom:16,right:16,maxWidth:'min(390px,90vw)',zIndex:1000,overflowWrap:'anywhere'}}>
+  <strong>Study Desk {release.version} available</strong>
+  <p>{release.notes||'Ask your class administrator for the updated ZIP.'}</p>
+  <button className="button" onClick={()=>dismiss(release.date)}>Dismiss</button>
+ </aside>;
  return commit?<aside role="status" className="panel" style={{position:'fixed',bottom:24,right:24,zIndex:1000}}>
  <a href={'https://github.com/'+repo+'/commit/'+commit} target="_blank" rel="noreferrer">Study Desk update · View changes ↗</a>
  <button aria-label="Dismiss update" onClick={()=>{localStorage[noticeKey()+"-seen"]=commit;set('')}}>×</button></aside>:null;
@@ -119,13 +131,17 @@ export default function Sharing({room}){
  return <section className="panel desk-cloud">
  <div className="cloud-title"><Cloud size={22}/><h2>{room&&!room.admin?"Class resources":"Source library"}</h2>
  <button className="button secondary" aria-label="Sync now" title="Sync now" disabled={busy} onClick={()=>sync()}><RefreshCw size={17}/></button></div>
- <p role="status" className="small muted">{busy?'Checking library…':info.error|| (info.connected?info.count+' files · Checked '+new Date(info.checked).toLocaleTimeString():room&&!room.admin?'Class library':'Local folders only')}</p>
- <label><input type="checkbox" defaultChecked={localStorage[noticeKey()+'-auto']!=='off'} onChange={e=>{changeDevice('sync',e.target.checked?'on':'off');if(e.target.checked)sync()}}/> Sync new files automatically</label>
+ <p role="status" className="small muted">{busy?'Checking library…':info.error|| (info.connected?info.count+' files':room&&!room.admin?'Class library':'Local folders only')}</p>
+ <small>Version {version}{info.lastCheck?' · Checked '+new Date(info.lastCheck).toLocaleTimeString():''}</small>
+ {room?.failed?.length>0&&<p role="status">Retry needed · {room.failed.join(', ')}</p>}
+ {room?.deferred?.length>0&&<p>Waiting for download · {room.deferred.join(', ')}. Use Sync now to download.</p>}
+ {newer(room?.release?.version)&&<p>Update {room.release.version} · {room.release.notes}</p>}
+ <label><input type="checkbox" defaultChecked={localStorage[noticeKey()+'-auto']!=='off'} onChange={e=>{changeDevice('sync',e.target.checked?'on':'off');if(e.target.checked)sync()}}/> Download new and updated files automatically</label>
   <label><input type="checkbox" defaultChecked={localStorage[noticeKey()]==='yes'} onChange={e=>{changeDevice('notify',e.target.checked?'yes':'no');window.dispatchEvent(new Event('desk-check'))}}/> Notify me of new GitHub commits</label>
 
  {room?.admin&&<a className="button" href="#view=admin">Class admin</a>}
  {room&&!room.admin&&<><small>Profile code · {room.id?.slice(0,10)||'Awaiting sync'} · {room.revision!=null?'Revision '+room.revision:'Offline'}</small>
- <p className="small muted">Class sync shares a random profile code, last check-in and update status. Your name and marks stay local. Class appearance overrides clear when released.</p></>}
+ <p className="small muted">Class sync shares your app version, random profile code, last check-in and sync status. Access and policy checks continue when downloads are off. Your name and marks stay local. Class appearance overrides clear when released.</p></>}
  {info.classError&&<p role="status">{info.classError}</p>}
  {info.publish&&<details><summary>Add private master</summary>
  <div className="cloud-title"><select aria-label="Publish to semester" value={sem} onChange={e=>setSem(e.target.value)}>{[1,2,3,4,5,6,7,8].map(i=><option key={i} value={i}>Semester {i}</option>)}</select>

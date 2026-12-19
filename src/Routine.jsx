@@ -61,6 +61,7 @@ export default function Routine({state,update,go}){
  const [view,show]=useState('work'),[filter,setFilter]=useState('Open'),[draft,setDraft]=useState(null);
  const [status,setStatus]=useState('Connecting…'),[message,say]=useState(''),[admin,setAdmin]=useState(false),[moderate,unlock]=useState(false);
  const [mine,setMine]=useState(new Set()),[busy,wait]=useState(false),[all,seeAll]=useState(false);
+ const [readOnly,setReadOnly]=useState(false);
  const running=useRef(false),file=useRef(null);
  const change=fn=>update(s=>({...s,coursework:fn(s.coursework||coursework())}));
  const save=next=>change(b=>upsertRoutine(b,next,false));
@@ -70,8 +71,8 @@ export default function Routine({state,update,go}){
   let wrote=false;
   try{
    if(action){say('');await call({...action,moderate:admin&&moderate});wrote=true;setDraft(null);say('Shared changes saved.')}
-   const {items,admin:isAdmin}=await call({op:'list'});
-   setAdmin(isAdmin);setMine(new Set(items.filter(i=>i.mine).map(i=>i.id)));
+   const {items,admin:isAdmin,readOnly:limited}=await call({op:'list'});
+   setReadOnly(!!limited);setAdmin(isAdmin);setMine(new Set(items.filter(i=>i.mine).map(i=>i.id)));
    const cache=items.map(({mine,...item})=>item);
    coursework({cache});
    const fingerprint=JSON.stringify(cache);
@@ -149,9 +150,9 @@ export default function Routine({state,update,go}){
   {view==='work'&&<section className="panel">
    <header><h2>Shared work</h2>
     <button title="Refresh shared work" aria-label="Refresh shared work" disabled={busy} onClick={()=>refresh()}><RefreshCw/></button>
-    {r&&<button disabled={!r.tracked.length||busy} onClick={()=>add(r.tracked[0])}><Plus/> Add assignment</button>}
+    {r&&!readOnly&&<button disabled={!r.tracked.length||busy} onClick={()=>add(r.tracked[0])}><Plus/> Add assignment</button>}
    </header>
-   <small>{status}</small>
+   <small>{status}{readOnly&&" · Read-only board. Your submission status is still editable."}</small>
    {moderate&&admin&&<button onClick={()=>unlock(false)}>Exit moderation</button>}
    <header>{['Open','Submitted','All'].map(v=><button key={v} aria-pressed={filter===v} onClick={()=>setFilter(v)}>{v} · {v==='Open'?open:v==='All'?visible.length:visible.length-open}</button>)}
     {r&&<label><input type="checkbox" checked={all} onChange={e=>seeAll(e.target.checked)}/> All routines & subjects</label>}
@@ -170,7 +171,7 @@ export default function Routine({state,update,go}){
     <input aria-label="Due date" type="date" {...patch('due')}/>
     <input aria-label="Drive link" type="url" placeholder="Google Drive link (optional)" maxLength={2048} {...patch('link')}/>
     <small>Visible to everyone connected to this library. Your submission status stays private.</small>
-    <button disabled={busy}>Save & share</button><button type="button" onClick={()=>setDraft(null)}>Cancel</button>
+    <button disabled={busy||readOnly}>Save & share</button><button type="button" onClick={()=>setDraft(null)}>Cancel</button>
    </form>}
    {!tasks.length&&<p>{r&&!r.tracked.length&&!all?'Choose subjects to track.':'No assignments in this view.'}</p>}
    {tasks.map(t=><div className="workrow" key={t.id}>
@@ -182,7 +183,7 @@ export default function Routine({state,update,go}){
     <select aria-label={'My status for '+t.title} value={board.marks[t.id]||'todo'} onChange={e=>{const value=e.target.value;change(b=>({...b,marks:{...b.marks,[t.id]:value}}))}}>
      <option value="todo">To do</option><option value="doing">In progress</option><option value="submitted">Submitted</option>
     </select>
-    {(mine.has(t.id)||admin&&moderate)&&<>
+    {!readOnly&&(mine.has(t.id)||admin&&moderate)&&<>
      <button title="Edit shared assignment or replace link" aria-label="Edit assignment" onClick={()=>{setDraft({...t,op:'edit'});document.querySelector('.routine h2')?.scrollIntoView({block:'center'})}}><Pencil/></button>
      {t.link&&<button disabled={busy} onClick={()=>confirm('Remove this link for everyone?')&&refresh({...t,op:'edit',link:''})}>Remove link</button>}
      <button disabled={busy} title="Delete shared assignment" aria-label="Delete shared assignment" onClick={()=>confirm('Delete this assignment for everyone?')&&refresh({...t,op:'delete'})}><Trash2/></button>

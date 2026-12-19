@@ -8,14 +8,18 @@ const normalize=name=>name.normalize('NFKC').toLowerCase();
 const validName=name=>typeof name==='string'&&/^[\p{L}\p{N} _.-]{2,40}$/u.test(name);
 const validPassword=p=>typeof p==='string'&&p.length>=8&&p.length<=256;
 const digest=(password,salt)=>derive(password,salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024});
-export async function profiles(root,legacy){
+export async function profiles(root,legacy,ownerOnly=false){
  const home=path.join(root,'accounts'),sessions=new Map(),attempts=new Map();
  await fs.mkdir(home,{recursive:true});
  const cookie=req=>req.headers.cookie?.match(/(?:^|; )desk_session=([a-f0-9]{64})/)?.[1];
  const keyFor=value=>value&&createHash('sha256').update(value).digest('hex');
  const setCookie=(res,sid,remember)=>res.setHeader('Set-Cookie','desk_session='+sid+'; Path=/; HttpOnly; SameSite=Strict'+(remember?'; Max-Age=34560000':''));
  const ownerId=legacy?await fs.readFile(path.join(home,'owner'),'utf8').catch(e=>{if(e.code!=='ENOENT')throw e}):null;
- for(const row of await records()){
+ if(ownerOnly&&(!ownerId||!(/^[a-f0-9]{64}$/).test(ownerId)))throw Error('Owner registration missing. Restore your accounts backup.');
+ const saved=await records();
+ if(ownerOnly&&!saved.some(r=>r.id===ownerId))throw Error('Owner account missing. Restore your accounts backup.');
+ for(const row of saved){
+  if(ownerOnly&&row.id!==ownerId)continue;
   for(const key of row.remembered||[])sessions.set(key,{name:row.name,id:row.id,owner:row.id===ownerId,remember:true});
  }
  async function save(row){
@@ -48,13 +52,14 @@ export async function profiles(root,legacy){
  async function handle(req,res,input){
   const {action,password}=input,editing=['rename','password','revoke'].includes(action);
   if(action==='logout'){await forget(req,await records());res.setHeader('Set-Cookie','desk_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0');return {}}
+  if(ownerOnly&&action==='create')throw Error('Only the existing owner can sign in on this installation.');
   if(!editing&&!['create','login'].includes(action))throw Error('Unknown account action.');
   const session=current(req);
   if(editing&&(!session||req.headers['x-desk-id']!==session.id))throw Error('Sign in again.');
   const name=editing?session.name:String(input.name||'').trim();
   if(!validName(name)||!validPassword(password))throw Error('Use a 2–40 character name and an 8–256 character password.');
   const all=await records();
-  let info=all.find(r=>normalize(r.name)===normalize(name));
+  let info=all.find(r=>(!ownerOnly||r.id===ownerId)&&normalize(r.name)===normalize(name));
   const now=Date.now(),key=normalize(name);
   const recent=(attempts.get(key)||[]).filter(n=>now-n<60000);
   if(recent.length>=8)throw Error('Try again in one minute.');
@@ -87,7 +92,11 @@ export async function profiles(root,legacy){
   const remember=editing?session.remember:(input.remember===true||input.remember==='on');
   const sid=token(),digestKey=keyFor(sid);
   if(!editing)await forget(req,all);
-  if(remember)(info.remembered??=[]).push(digestKey);
+  if(remember){
+   const keys=info.remembered??=[];
+   keys.push(digestKey);
+   while(keys.length>20)sessions.delete(keys.shift());
+  }
   if(editing||remember)await save(info);
   if(editing)for(const [key,other] of sessions)if(other.id===id)sessions.delete(key);
   sessions.set(digestKey,{name:info.name,id,owner,remember,expires:now+86400000});

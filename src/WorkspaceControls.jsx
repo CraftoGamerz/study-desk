@@ -1,5 +1,6 @@
+import {focusAccessibility} from './accessibility.mjs';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {ChartNoAxesColumn,Settings,LogOut,Rows3,Play,Check,RotateCcw,BookOpen,Clock3,ListChecks} from 'lucide-react';
+import {Accessibility,ChartNoAxesColumn,Settings,LogOut,Rows3,Play,Check,RotateCcw,BookOpen,Clock3,ListChecks} from 'lucide-react';
 import {today,addDays} from './model.mjs';
 import {subjectQueues} from './videoStudy.mjs';
 import {signOut} from './Profile.jsx';
@@ -25,6 +26,7 @@ export function AccountMenu({saving,go,dense,setDense}){
  <strong>{window.deskName}</strong>
  <button onClick={()=>visit('insights')}><ChartNoAxesColumn/>Progress</button>
  <button onClick={()=>visit('settings')}><Settings/>Settings & backup</button>
+ <button onClick={()=>{ref.current.open=false;go('settings',{section:'accessibility'});requestAnimationFrame(focusAccessibility)}}><Accessibility/>Accessibility</button>
  <button aria-pressed={dense} onClick={()=>setDense(!dense)}><Rows3/>Compact layout{dense&&<Check/>}</button>
  <button disabled={saving!=='Saved locally'} title={saving} onClick={signOut}><LogOut/>Sign out</button>
  </div></details>

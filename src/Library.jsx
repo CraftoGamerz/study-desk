@@ -1,3 +1,4 @@
+import {reducedMotion} from './accessibility.mjs';
 import {resumeTopic} from './resumeTopic.mjs';
 import PdfPreview from './PdfPreview.jsx';
 import {resumePage} from './bookFiles.mjs';
@@ -49,7 +50,7 @@ export function Library({catalog,state,update,route,go}){
  if(sheet&&targetId&&!rows.some(r=>r.id===targetId)){const target=sheet.rows.find(r=>r.id===targetId);if(target)rows.unshift(target);}
  const targetIndex=rows.findIndex(r=>r.id===targetId),targetPage=targetIndex<0?null:Math.floor(targetIndex/30)+1;
  useEffect(()=>{if(selectedId&&targetPage)setPage(targetPage);},[selectedId,targetPage]);
- useEffect(()=>{if(!selectedId)return;const frame=requestAnimationFrame(()=>{const el=document.getElementById('topic-row-'+targetId);el?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});return()=>cancelAnimationFrame(frame);},[selectedId,page,sheet?.id]);
+ useEffect(()=>{if(!selectedId)return;const frame=requestAnimationFrame(()=>{const el=document.getElementById('topic-row-'+targetId);el?.scrollIntoView({block:'center',behavior:reducedMotion()?'auto':'smooth'});});return()=>cancelAnimationFrame(frame);},[selectedId,page,sheet?.id]);
  const resumePending=useRef(null),filterKey=[sheet?.id,search,status,module,mode,channel,section,onlyNotes,dueOnly].join('|');
  useEffect(()=>{if(selectedId||!sheet)return;const next=resumeTopic(rows,state);if(!next)return;resumePending.current=next.id;setPage(Math.floor(rows.findIndex(r=>r.id===next.id)/30)+1);},[filterKey]);
  useEffect(()=>{if(!resumePending.current||selectedId)return;const frame=requestAnimationFrame(()=>{const el=document.getElementById('topic-row-'+resumePending.current);if(el){el.scrollIntoView({block:'center',behavior:'instant'});resumePending.current=null;}});return()=>cancelAnimationFrame(frame);},[filterKey,page,selectedId]);

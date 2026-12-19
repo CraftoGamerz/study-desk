@@ -1,4 +1,6 @@
-import {spawn} from 'node:child_process';
+import {apiRevision} from './api-revision.mjs';
+import {createHash} from 'node:crypto';
+import {spawnSync,spawn} from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
@@ -36,8 +38,24 @@ async function main(){
   }
   throw Error('Server still running.');
  }
+ if(current&&current.apiRevision!==await apiRevision(root))
+  throw Error('Server update pending. Wait for your work to save, run Stop Study Desk.cmd, then Start Study Desk.cmd.');
+ const stamp=path.join(root,'.cache','installed');
+ const lock=await fs.readFile(path.join(root,'package-lock.json'));
+ const expected=createHash('sha256').update(lock).update(process.versions.node.split('.')[0]).digest('hex');
+ const ready=await fs.readFile(stamp,'utf8').catch(()=>'')===expected&&
+  await fs.stat(path.join(root,'node_modules/.bin/vite.cmd')).then(s=>s.isFile()).catch(()=>false);
+ if(!ready){
+  if(current)throw Error('Save your work and stop Study Desk before updating dependencies.');
+  if(action!=='setup')throw Error('Run Start Study Desk.cmd once to finish setup.');
+  const install=spawnSync('cmd.exe',['/d','/c','npm.cmd ci --no-audit --no-fund'],{cwd:root,stdio:'inherit',windowsHide:true});
+  if(install.status!==0)throw Error('Unable to install dependencies. Check the internet connection and retry.');
+  await fs.writeFile(stamp,expected);
+  // Extracted source timestamps may be older than the previous build.
+  await fs.utimes(path.join(root,'package.json'),new Date(),new Date());
+ }
+ if(action==='setup')return;
  if(!current){
-  await fs.access(path.join(root,'node_modules/vite/package.json'));
   const out=await fs.open(log,'a');
   const child=spawn(process.execPath,['server.mjs','--production'],{
    cwd:root,windowsHide:true,detached:true,stdio:['ignore',out.fd,out.fd],

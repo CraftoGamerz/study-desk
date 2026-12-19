@@ -1,0 +1,118 @@
+/* Settings, keyboard navigation and reading preferences */
+:root .skip-desk {
+ position:fixed;inset:10px auto auto 12px;z-index:9999;
+ padding:12px 18px;border:0;border-radius:10px;
+ color:var(--paper)!important;background:var(--ink)!important;
+ transform:translateY(-160%);
+}
+:root .skip-desk:focus{transform:none}
+#study-content,.access-panel{scroll-margin-block-start:86px}
+:root:root:root :is(.desk-entry,.app-shell,.startup,dialog) :is(button,a,select,summary,input,textarea,[tabindex="0"]):focus-visible,
+#accessibility:focus-visible{
+ outline:2px solid var(--ink)!important;
+ outline-offset:3px!important;
+ box-shadow:0 0 0 3px var(--paper)!important;
+}
+:root:root .app-shell :is(.sidebar,.compact-nav,.reader-controls,.global-results) :focus-visible{
+ outline-offset:-3px!important;
+}
+#study-content:focus{outline:none}
+:root:root .desk-settings .panel{
+ border:1px solid var(--desk-line);border-radius:16px;
+ padding:clamp(16px,2vw,24px);min-width:0;
+}
+:root:root .desk-settings .panel h2{font-size:18px;letter-spacing:-.025em;line-height:1.4}
+:root:root .desk-settings .panel :is(.muted,small){color:var(--muted);line-height:1.55}
+.access-head,.access-head h2,.access-reset{display:flex;align-items:center;gap:8px}
+.access-head{justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+:root:root .access-head h2{margin:0!important}
+:root:root .access-head .access-reset{
+ color:var(--ink);font-size:13px;border:none;border-radius:9px;box-shadow:none;
+ background:transparent!important;min-height:36px;padding:6px 9px
+}
+:root:root .access-head .access-reset:enabled:hover{background:var(--desk-hover)!important}
+:root:root .access-panel .access-row{
+ display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;
+ align-items:center;cursor:pointer;padding:14px 0;margin:0;
+ border-top:1px solid var(--desk-line);font-size:15px;color:var(--ink);font-weight:550;line-height:1.4
+}
+.access-row>svg{color:var(--muted)}
+.access-row small{display:block;margin-top:3px;font-weight:400;font-size:13px}
+.access-row:last-child{padding-bottom:1px!important}
+:root:root .access-panel .access-row select{
+ width:auto;max-width:100%;min-width:0;min-height:38px;padding:6px 10px;
+ font-size:14px;color:var(--ink);border:1px solid var(--field-line);border-radius:10px;box-shadow:none
+}
+:root:root:root .access-panel .access-row input[role=switch]{
+ appearance:none;display:grid;place-items:center start;cursor:pointer;
+ box-sizing:border-box;width:42px;height:24px;min-height:0;margin:0;
+ padding:3px;border-radius:24px;border:1px solid var(--muted)!important;
+ background:transparent!important;box-shadow:none;transition:background 120ms ease;
+}
+.access-row input[role=switch]::before{
+ content:"";display:block;width:16px;height:16px;background:var(--muted);border-radius:50%;
+ transition:transform 140ms ease;
+}
+:root:root:root .access-panel .access-row input[role=switch]:checked{background:var(--ink)!important;border-color:var(--ink)!important}
+.access-row input[role=switch]:checked::before{background:var(--paper);transform:translateX(18px)}
+:root:root .app-shell .global-results [aria-selected=true]{box-shadow:inset 3px 0 var(--ink);background:var(--desk-hover)!important}
+:root:root .global-results [role=option]>span{min-width:0;overflow-wrap:anywhere}
+:root:root .global-results [role=option]>small{flex-shrink:0}
+:root:root .app-shell.text-large :is(.desk-tools,.ca,.routine,.desk-menu,.sidebar,.global-results,.video-study-grid) :is(button,label,select,input:not([type=checkbox]),p,.access-row,.row-title){
+ font-size:17px!important;line-height:1.48
+}
+:root:root .app-shell.text-large :is(.desk-tools,.ca,.routine,.sidebar,.global-results,.video-study-grid) :is(small,.muted,.small){font-size:15px!important}
+:root[data-high-contrast]{
+ --ink:#000;--muted:#282828;--line:#616161;--field-line:#535353;--surface:#fff;--paper:#fff;
+}
+:root[data-high-contrast][data-theme=dark]{
+ --ink:#fff;--muted:#e5e5e5;--line:#a6a6a6;--field-line:#aaa;--surface:#111;--paper:#000;
+}
+:root[data-high-contrast] .app-shell{--desk-line:var(--line);--desk-hover:color-mix(in srgb,var(--ink) 18%,transparent)}
+:root[data-high-contrast] .app-shell :is(.panel,.desk-menu,.ca-item,.global-results,.global-search input,.topbar){border-color:var(--line)!important}
+:root[data-high-contrast] .app-shell :is(.muted,small,.eyebrow,.topbar-crumb){color:var(--muted)!important;opacity:1}
+:root[data-high-contrast] .app-shell :is(.sidebar,.compact-nav) [aria-current=page]{box-shadow:inset 4px 0 var(--ink)!important}
+:root[data-large-controls] .app-shell{--desk-height:46px}
+:root[data-large-controls] .app-shell :is(.desk-tools,.sidebar,.compact-nav,.desk-menu,.ca,.routine,.toolbar,.global-results,.button-row,.player-caption-controls) :is(button,select,.access-row,.check-label){
+ min-height:46px!important;min-width:44px
+}
+:root[data-large-controls] .access-row{padding-block:19px!important}
+:root[data-large-controls] .app-shell :is(.drawer-icon-action,.pdf-floating-tools button,.sidebar-toggle,.back-to-top,.keyboard-help){min-height:44px!important;min-width:44px!important}
+@media(max-width:580px){
+ :root:root .app-shell .desk-settings{grid-template-columns:minmax(0,1fr);gap:14px}
+ :root:root .access-panel .access-row{gap:9px}
+ :root:root .access-panel .access-row:first-child select{grid-column:2/-1;width:100%}
+ :root:root .app-shell .desk-settings .panel{padding:16px}
+}
+@media(forced-colors:active){
+ :root:root:root .access-panel .access-row input[role=switch]{appearance:auto}
+ .access-row input[role=switch]::before{display:none}
+ :root:root .app-shell [aria-selected=true]{outline:2px solid Highlight!important;outline-offset:-2px}
+}
+:root:root:root:root[data-reduce-motion] *, :root:root:root:root[data-reduce-motion] *::before, :root:root:root:root[data-reduce-motion] *::after,
+:root:root:root:root[data-reduce-motion]{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){
+ :root:root:root *,:root:root:root *::before,:root:root:root *::after,html{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+:root:root:root .app-shell .global-search:has(.search-clear) input{padding-inline-end:44px}
+:root:root:root .app-shell .global-search input:focus{border-color:var(--muted);box-shadow:none}
+:root:root .app-shell .global-results [role=option]{align-items:center;min-height:44px}
+:root:root .app-shell .global-results [role=option]>small{margin-top:0;font-size:13px}
+:root:root .app-shell .desk-settings .panel>h2{margin-block:0 12px}
+:root:root .app-shell .desk-settings .panel>label:has(input[type=checkbox]){min-height:36px;cursor:pointer}
+:root:root .app-shell .desk-settings input[type=checkbox]:not([role=switch]){width:18px;height:18px;flex:none}
+@media(max-width:620px){
+ :root:root:root .app-shell .global-search input{padding-inline:14px;font-size:16px}
+ :root:root .app-shell .global-results{max-height:min(62dvh,480px);overscroll-behavior:contain}
+ :root:root .app-shell .topbar-right{gap:3px}
+ :root:root .access-panel .access-row{padding-block:13px}
+ :root:root .app-shell .desk-settings .access-panel{scroll-margin-top:88px}
+}
+@media(max-width:360px){
+ :root:root .app-shell .topbar{gap:5px}
+ :root:root .app-shell .global-search input{padding-inline:9px}
+ :root:root .app-shell .access-row{grid-template-columns:minmax(0,1fr) auto}
+ :root:root .app-shell .access-row>svg{display:none}
+ :root:root .app-shell .access-row:first-child select{grid-column:1/-1}
+}

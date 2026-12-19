@@ -1,3 +1,4 @@
+import {validateAccessibility} from './accessibility.mjs';
 import {coursework} from './routine.mjs';
 import {validRects} from './annotationGeometry.mjs';
 export function safeResourceUrl(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!!u.hostname&&!u.username&&!u.password;}catch{return false;}}
@@ -81,6 +82,7 @@ export function validState(s){
  for(const [id,b] of Object.entries(reading))if(!str(id,100)||!object(b)||!str(b.title,500)||!Number.isInteger(b.startPage)||!Number.isInteger(b.stopPage)||b.startPage<1||b.stopPage<b.startPage||!num(b.totalPages)||b.stopPage>100000||(b.totalPages&&b.stopPage>b.totalPages)||!str(b.position,2000)||!str(b.updatedAt,40)||(b.pdfId!==undefined&&!str(b.pdfId,100)))fail('Invalid reading checkpoint.');
  if(!Array.isArray(annotations)||annotations.length>10000||annotations.some(a=>!object(a)||!str(a.id,100)||!str(a.pdfId,100)||!Number.isInteger(a.page)||a.page<1||!Number.isInteger(a.start)||!Number.isInteger(a.end)||a.start<0||a.end<=a.start||!str(a.quote,20000)||!str(a.comment,3000)||!str(a.createdAt,40)||(a.rects!==undefined&&(!validRects(a.rects)||!['text','area'].includes(a.kind)))))fail('Invalid annotations.');
  if(!object(preferences)||!['comfortable','large'].includes(preferences.textSize))fail('Invalid text size.');
+ validateAccessibility(preferences);
  if(preferences.materialPins!==undefined&&(!Array.isArray(preferences.materialPins)||preferences.materialPins.some(id=>typeof id!=='string'||id.length>180)))fail('Invalid PDF pins.');
  if(preferences.studySplit!==undefined&&!['video','balanced','reader'].includes(preferences.studySplit))fail('Invalid split layout.');
  if(preferences.moduleHolds!==undefined&&(!object(preferences.moduleHolds)||Object.values(preferences.moduleHolds).some(v=>!Array.isArray(v)||v.some(m=>typeof m!=='string'))))fail('Invalid module selection.');

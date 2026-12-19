@@ -1,5 +1,6 @@
+import {version as installed,newer} from './release.mjs';
 import React,{useEffect,useState} from 'react';
-import {Shield,RefreshCw,FileSpreadsheet,FileText,Users,PanelsTopLeft,FolderOpen,ChevronRight,Upload} from 'lucide-react';
+import {Bell,Shield,RefreshCw,FileSpreadsheet,FileText,Users,PanelsTopLeft,FolderOpen,ChevronRight,Upload} from 'lucide-react';
 import {api} from './Sources.jsx';
 import './class-admin.css';
 
@@ -44,6 +45,8 @@ function Policy({data,target,save}){
  return <form className="ca-settings" onSubmit={e=>{e.preventDefault();save({target,policy:p},personal?'Apply to this profile?':'Update class defaults for all connected profiles?')}}>
   <h2>{personal?'Profile '+target.slice(0,10):'Class defaults'}</h2>
   {personal&&<label>Private admin label<input maxLength={60} placeholder="Name this profile" value={p.alias||''} onChange={e=>patch('alias',e.target.value)}/></label>}
+  <label className="ca-check"><input type="checkbox" checked={!!p.boardReadOnly||!!(personal&&data.policy.boardReadOnly)} disabled={personal&&data.policy.boardReadOnly} onChange={e=>patch('boardReadOnly',e.target.checked)}/> Shared assignments read-only</label>
+  <small>Students can still mark their own submissions. Only the administrator can change a read-only board.</small>
   <label className="ca-check"><input type="checkbox" checked={!!p.paused} onChange={e=>patch('paused',e.target.checked)}/> Pause all shared Excel and PDF resources</label>
   <div className="ca-row">{choose('theme','Theme',['dark','light',...(personal?['personal']:[])])}{choose('density','Spacing',['compact','normal',...(personal?['personal']:[])])}</div>
   <label>Announcement<textarea maxLength={300} rows={2} placeholder={personal?data.policy.notice||'Use class announcement':'Optional message for students'} value={p.notice??''} onChange={e=>patch('notice',e.target.value||undefined)}/></label>
@@ -56,6 +59,33 @@ function Policy({data,target,save}){
   </>}
   <div className="ca-row"><button className="primary">Save changes</button>
    <button type="button" onClick={()=>set(personal?{alias:p.alias}:{})}>{personal?'Reset to class defaults':'Reset to personal preferences'}</button></div>
+ </form>
+}
+function Releases({data,run}){
+ const [version,setVersion]=useState(data.release?.version||installed);
+ const [notes,setNotes]=useState(data.release?.notes||'');
+ const announced=data.release?.version;
+ const behind=data.clients.filter(c=>!c.app_version||newer(announced||installed,c.app_version));
+ return <form className="ca-settings" onSubmit={e=>{
+  e.preventDefault();
+  if(confirm('Announce version '+version+' to profiles running an older build?'))run('release',{},JSON.stringify({version,notes}));
+ }}>
+  <h2>Managed updates</h2>
+  <div className="ca-row"><span className="ca-badge">Installed · {installed}</span>
+   <span className="ca-badge">{announced?'Announced · '+announced:'No active notice'}</span>
+  </div>
+  <small>Share the new ZIP with your class first. Students on older versions will see these instructions after sync. Installation stays manual.</small>
+  <label>Release version<input required pattern="[0-9]{1,5}[.][0-9]{1,5}[.][0-9]{1,5}" value={version} onChange={e=>setVersion(e.target.value)} placeholder="1.1.0"/></label>
+  <label>What's new and where to get the ZIP<textarea maxLength={500} rows={3} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
+  <div className="ca-row">
+   <button className="primary">Publish notice</button>
+   {announced&&<button type="button" onClick={()=>{if(confirm('Withdraw this update notice?'))run('release',{},JSON.stringify({version:null}))}}>Withdraw notice</button>}
+  </div>
+  <strong>Older or unreported · {behind.length} of {data.clients.length}</strong>
+  {behind.map(c=><div key={c.id} className="ca-row">
+   <span className="ca-label">{data.profiles[c.id]?.alias||c.id.slice(0,10)}</span>
+   <small>{c.app_version||'Unknown build'} · {date(c.seen)}</small>
+  </div>)}
  </form>
 }
 function AccessControl({data,target,run}){
@@ -84,12 +114,12 @@ function AccessControl({data,target,run}){
 export default function ClassAdmin(){
  const [data,set]=useState(),[tab,show]=useState('Resources'),[sem,semester]=useState('3'),[target,select]=useState(''),[busy,wait]=useState(false),[note,say]=useState(''),[q,search]=useState('');
  async function run(op='list',params={},body){
-  wait(true);say('');
+  wait(true);say('');let committed=false;
   try{
-   if(op!=='list')await request(op,{revision:data.revision,...params},body);
+   if(op!=='list'){await request(op,{revision:data.revision,...params},body);committed=true}
    set(await request('list'));
-   if(op!=='list')say(op==='set-access'?'Access updated. Connected profiles check within 45 seconds.':op==='save'?'Saved. Students receive changes at their next sync.':'Version staged. Select it and publish when ready.');
-  }catch(e){say(e.message)}finally{wait(false)}
+   if(op!=='list')say(op==='release'?'Update notice saved.':op==='set-access'?'Access updated. Connected profiles check within 45 seconds.':op==='save'?'Saved. Students receive changes at their next sync.':'Version staged. Select it and publish when ready.');
+  }catch(e){say(committed?'Saved. Refresh to see the latest changes.':e.message)}finally{wait(false)}
  }
  useEffect(()=>{run()},[]);
  function stage(file,bytes){
@@ -102,8 +132,9 @@ export default function ClassAdmin(){
   <div className="ca-row"><div className="ca-label"><h1>Class admin</h1>
    {data&&<small>Revision {data.revision} · {data.resources.filter(r=>r.state==='live').length} live · {data.clients.filter(c=>c.applied===data.revision&&c.status==='current').length} of {data.clients.length} profiles current</small>}</div>
    <button disabled={busy} onClick={()=>run()} title="Reload saved settings"><RefreshCw/> Refresh</button></div>
-  <div className="ca-row">{[['Resources',FolderOpen],['Profiles',Users],['Appearance',PanelsTopLeft],['Access',Shield]].map(([name,Icon])=><button key={name} aria-pressed={tab===name} onClick={()=>show(name)}><Icon/>{name}</button>)}</div>
+  <div className="ca-row">{[['Resources',FolderOpen],['Profiles',Users],['Appearance',PanelsTopLeft],['Access',Shield],['Updates',Bell]].map(([name,Icon])=><button key={name} aria-pressed={tab===name} onClick={()=>show(name)}><Icon/>{name}</button>)}</div>
   <div role="status">{busy?'Connecting…':note}</div>
+  {data?.access?.class?.until>Date.now()&&<strong>Class maintenance until {new Date(data.access.class.until).toLocaleString()}</strong>}
   {data&&<fieldset disabled={busy} key={data.revision}>
    {tab==='Resources'&&<>
     {data.policy.paused&&<p>All shared resources are paused in Appearance.</p>}
@@ -122,12 +153,13 @@ export default function ClassAdmin(){
     {!data.clients.length&&<p>Profiles appear after their first sync with the updated class edition.</p>}
     {data.clients.filter(c=>(c.id+' '+(data.profiles[c.id]?.alias||'')).toLowerCase().includes(q.trim().toLowerCase())).map(c=><article className="ca-item" key={c.id}>
      <button className="ca-profile" aria-expanded={target===c.id} onClick={()=>select(target===c.id?'':c.id)}>
-      <div className="ca-label">{data.profiles[c.id]?.alias||c.id.slice(0,10)}<small>{c.id.slice(0,10)} · {date(c.seen)} · {c.applied<0?'First sync':'r'+c.applied}</small></div>
-      {data.access?.[c.id]&&(!data.access[c.id].until||data.access[c.id].until>Date.now())?'Suspended':data.profiles[c.id]?.paused?'Resources paused':c.status==='error'?'Retry needed':c.applied===data.revision?'Current':'Pending'} <ChevronRight/>
+      <div className="ca-label">{data.profiles[c.id]?.alias||c.id.slice(0,10)}<small>{c.id.slice(0,10)} · {date(c.seen)} · {c.app_version||'Unknown build'} · {c.applied<0?'First sync':'r'+c.applied}</small></div>
+      {data.access?.[c.id]&&(!data.access[c.id].until||data.access[c.id].until>Date.now())?'Suspended':data.profiles[c.id]?.paused?'Resources paused':c.status==='error'?'Retry needed':c.status==='deferred'?'Downloads off':c.status==='current'&&c.applied===data.revision?'Current':'Pending'} <ChevronRight/>
      </button>
      {target===c.id&&<><AccessControl data={data} target={c.id} run={run}/><Policy data={data} target={c.id} save={save}/></>}
     </article>)}
    </>}
+   {tab==='Updates'&&<Releases data={data} run={run}/>}
    {tab==='Access'&&<AccessControl data={data} target="class" run={run}/>}
    {tab==='Appearance'&&<Policy data={data} save={save}/>}
   </fieldset>}

@@ -1,3 +1,4 @@
+import {reducedMotion} from './accessibility.mjs';
 import React,{useEffect,useRef,useState} from 'react';
 import PdfPage from './PdfPage.jsx';
 function Page({doc,pdf,number,width,zoom,tone,state,update,onVisible,mode,setMode,onNavigateDestination}){
@@ -35,7 +36,7 @@ export default function ContinuousPages({doc,pdf,width,zoom,tone,state,update,on
    if(target.page===1&&pane&&!target.point)destination=0;
    settled.current=target;
    const max=pane?Math.max(0,pane.scrollHeight-pane.clientHeight):Math.max(0,document.documentElement.scrollHeight-window.innerHeight);destination=Math.max(0,Math.min(max,destination));const setScroll=value=>{if(pane)pane.scrollTop=value;else window.scrollTo(0,value);};
-   if(target.smooth===false||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||Math.abs(destination-current)<2){setScroll(destination);return;}
+   if(target.smooth===false||reducedMotion()||Math.abs(destination-current)<2){setScroll(destination);return;}
    const start=current,distance=destination-start,duration=380;let startedAt=null;const step=now=>{if(cancelled)return;if(startedAt===null)startedAt=now;const progress=Math.min(1,(now-startedAt)/duration),eased=1-Math.pow(1-progress,3);setScroll(start+distance*eased);if(progress<1)frame=requestAnimationFrame(step);};frame=requestAnimationFrame(step);
   },90);return()=>{cancelled=true;clearTimeout(timer);if(frame)cancelAnimationFrame(frame);};},[doc,target,width,zoom]);
  return <div ref={root} className='continuous-pages'>{Array.from({length:doc.numPages},(_,i)=><Page key={i+1} doc={doc} pdf={pdf} number={i+1} width={width} zoom={zoom} tone={tone} state={state} update={update} mode={mode} setMode={setMode} onVisible={onVisible} onNavigateDestination={onNavigateDestination}/>)}</div>;

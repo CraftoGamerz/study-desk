@@ -20,3 +20,6 @@ supabase/.temp/
 
 board-access.json
 *.key
+
+owner-only.flag
+managed.json

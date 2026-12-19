@@ -3,7 +3,8 @@ import {Eye,EyeOff} from 'lucide-react';
 import {linkProfile} from './Sharing.jsx';
 const request=window.fetch.bind(window);
 export async function signOut(){
- await request('/api/profile',{method:'POST',body:JSON.stringify({action:'logout'})});
+ const res=await request('/api/profile',{method:'POST',body:JSON.stringify({action:'logout'})}).catch(()=>null);
+ if(!res?.ok){alert('Could not sign out. Check that the server is running and try again.');return}
  sessionStorage.clear();location.replace('/');
 }
 export default function Profile({children}){
@@ -59,6 +60,7 @@ export default function Profile({children}){
  </label>
  {error&&<p role="alert">{error}</p>}
  <button className="button primary" disabled={busy}>{busy?'Please wait…':create?'Create account':'Sign in'}</button>
- {!profile?.first&&<button className="text-button" type="button" onClick={()=>{say('');setVisible(false);toggle(!create)}}>{create?'Back to sign in':'Create a local account'}</button>}
+ {profile?.ownerOnly&&<small>Administrator sign-in only</small>}
+ {!profile?.ownerOnly&&!profile?.first&&<button className="text-button" type="button" onClick={()=>{say('');setVisible(false);toggle(!create)}}>{create?'Back to sign in':'Create a local account'}</button>}
  </form></main>
 }

@@ -10,6 +10,7 @@ export function menuSearchItems(scope='Semester 3'){
  ['Study planner','Plan days workload revision schedule','#view=planner'],
  ['Focus room','Timer pomodoro study session','#view=focus'],
  ['Your progress','Insights charts statistics histogram','#view=insights'],
+ ['Accessibility','Text size higher contrast larger controls reduce motion','#view=settings&section=accessibility'],
  ['Settings & backup','Preferences theme dark light appearance export restore','#view=settings'],
  ['Skills & career','Programming interview roadmap learning checklist','#view=library&book=W09&collection=Personal%20growth']
  ].map(([title,detail,url])=>({title,detail,kind:'Menu',url}));

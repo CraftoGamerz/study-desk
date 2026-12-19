@@ -9,10 +9,11 @@ async function db(route:string,method='GET',body?:unknown){
  if(!result.ok)throw Error('Storage unavailable');
  return result.json();
 }
+const validVersion=(v:unknown)=>typeof v==='string'&&/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(v);
 const menus=['continue','reading','planner','focus','insights','routine','assignments','sources'];
 const short=(x:unknown,n:number)=>typeof x==='string'&&x.length<=n;
 const valid=(name:string)=>/^[1-8]\/[a-z0-9][a-z0-9_ ().-]{0,140}\.(xlsx|pdf)$/i.test(name);
-type Resource={id:string,file:string,state:string,current:string,versions:{key:string,date:string}[]};
+type Resource={id:string,file:string,state:string,current:string,versions:{key:string,date:string,bytes?:number,checksum?:string}[]};
 Deno.serve(async req=>{
  try{
   const input=new URL(req.url).searchParams,op=input.get('op');
@@ -28,9 +29,15 @@ Deno.serve(async req=>{
    if(!/^[0-9a-f]{64}$/.test(secret))return fail(403);
    const id=(await hash(secret)).slice(0,24),profile=doc.profiles[id]||{};
    const active=[doc.access?.[id],doc.access?.class].filter(h=>h&&(!h.until||h.until>Date.now()));
-   if(op==='access')return Response.json({id,holds:active});
+   if(op==='access'){
+    if(active.length){
+     const version=req.headers.get('x-app-version');
+     await db('desk_checkins','POST',{id,seen:new Date().toISOString(),applied:-1,status:'held',app_version:validVersion(version)?version:null}).catch(()=>{});
+    }
+    return Response.json({id,holds:active});
+   }
    if(active.length&&op==='download')return fail(403);
-   const policy={...doc.policy,...profile,paused:!!(doc.policy.paused||profile.paused)};
+   const policy={...doc.policy,...profile,paused:!!(doc.policy.paused||profile.paused),boardReadOnly:!!(doc.policy.boardReadOnly||profile.boardReadOnly)};
    const available=resources.filter(r=>!active.length&&!policy.paused&&r.state==='live'&&!policy.excluded?.includes(r.id));
    if(op==='download'){
     const entry=available.find(r=>r.current===input.get('key'));
@@ -40,14 +47,25 @@ Deno.serve(async req=>{
    }
    const report=await req.json();
    const applied=Number.isInteger(report.applied)&&report.applied>=0&&report.applied<=revision?report.applied:-1;
-   await db('desk_checkins','POST',{id,seen:new Date().toISOString(),applied,status:report.error?'error':applied===revision?'current':'pending'});
+   await db('desk_checkins','POST',{id,seen:new Date().toISOString(),applied,app_version:validVersion(report.version)?report.version:null,status:report.error?'error':report.deferred?'deferred':applied===revision?'current':'pending'});
    delete policy.alias;
-   return Response.json({revision,id,policy,resources:available.map(({id,file,current})=>({id,file,current})),maintenance:resources.filter(r=>r.state==='maintenance'&&!policy.excluded?.includes(r.id)).map(r=>r.file)});
+   return Response.json({revision,id,policy,release:doc.release??null,resources:available.map(({id,file,current,versions})=>{
+    const meta=versions.find(v=>v.key===current);
+    return {id,file,current,bytes:meta?.bytes,checksum:meta?.checksum};
+   }),maintenance:resources.filter(r=>r.state==='maintenance'&&!policy.excluded?.includes(r.id)).map(r=>r.file)});
   }
   if(!admin)return fail(403);
   if(op==='list')return Response.json({revision,...doc,clients:await db('desk_checkins?order=seen.desc')});
-  if(Number(input.get('revision'))!==revision)return fail(409);
-  if(op==='set-access'){
+  if(!input.has('revision')||Number(input.get('revision'))!==revision)return fail(409);
+  let uploaded='';
+  if(op==='release'){
+   const {version,notes}=await req.json();
+   if(version===null)delete doc.release;
+   else{
+    if(!validVersion(version)||!short(notes,500))return fail(400);
+    doc.release={version,notes:notes.trim(),date:new Date().toISOString()};
+   }
+  }else if(op==='set-access'){
    const {target,minutes,reason}=await req.json();
    if(typeof target!=='string'||(target!=='class'&&!/^[a-f0-9]{24}$/.test(target)))return fail(400);
    if(![0,5,15,30,60,120,360,1440,10080,-1].includes(minutes)||!short(reason,240)||
@@ -69,7 +87,9 @@ Deno.serve(async req=>{
    const key=crypto.randomUUID()+(pdf?'.pdf':'.xlsx');
    const saved=await fetch(store+'desk-class/'+key,{method:'POST',headers:{...auth,'Content-Type':pdf?'application/pdf':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'},body:bytes});
    if(!saved.ok)return fail(502);
-   item.versions.unshift({key,date:new Date().toISOString()});
+   uploaded=key;
+   const checksum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+   item.versions.unshift({key,date:new Date().toISOString(),bytes:bytes.length,checksum});
    if(!item.current)item.current=key;
   }else if(op==='save'){
    const {id,state,current,target,policy}=await req.json();
@@ -83,7 +103,7 @@ Deno.serve(async req=>{
     for(const [k,v] of Object.entries(policy)){
      const ok=k==='theme'?['light','dark','personal'].includes(String(v))&&typeof v==='string':
       k==='density'?['compact','normal','personal'].includes(String(v))&&typeof v==='string':
-      k==='notice'?short(v,300):k==='paused'?typeof v==='boolean':
+      k==='notice'?short(v,300):(k==='paused'||k==='boardReadOnly')?typeof v==='boolean':
       k==='hidden'?Array.isArray(v)&&v.every(x=>menus.includes(x)):
       k==='alias'?target&&short(v,60):
       k==='excluded'?target&&Array.isArray(v)&&v.every(x=>resources.some(r=>r.id===x)):false;
@@ -94,6 +114,7 @@ Deno.serve(async req=>{
    }
   }else return fail(400);
   const rows=await db('desk_class?id=eq.1&revision=eq.'+revision,'PATCH',{revision:revision+1,document:doc});
+  if(!rows.length&&uploaded)await fetch(store+'desk-class/'+uploaded,{method:'DELETE',headers:auth});
   return rows.length?Response.json({revision:revision+1}):fail(409);
  }catch{return fail(502)}
 });

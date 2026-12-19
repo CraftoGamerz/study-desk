@@ -23,9 +23,9 @@ export function useManagedAccess(){
   check();
   const visible=()=>{if(!document.hidden)check()};
   const poll=setInterval(visible,45000);
-  window.addEventListener('focus',visible);
+  window.addEventListener('focus',visible);window.addEventListener('online',visible);
   document.addEventListener('visibilitychange',visible);
-  return ()=>{clearInterval(poll);window.removeEventListener('focus',visible);document.removeEventListener('visibilitychange',visible)};
+  return ()=>{clearInterval(poll);window.removeEventListener('online',visible);window.removeEventListener('focus',visible);document.removeEventListener('visibilitychange',visible)};
  },[]);
  const end=Math.min(...(status?.holds||[]).map(h=>h.until||Infinity));
  useEffect(()=>{
@@ -52,7 +52,7 @@ export function AccessScreen({access,state,catalog,saving}){
   <div className="toolbar">
    <button className="button" disabled={busy} onClick={check}><RefreshCw size={16}/> Check again</button>
    <button className="button" onClick={()=>download(pack({...state,preferences:{...state.preferences,device:readDevice()}},catalog))}><Download size={16}/> Export JSON</button>
-   <button className="button" disabled={saving==='Saving…'} onClick={signOut}><LogOut size={16}/> Sign out</button>
+   <button className="button" disabled={saving!=='Saved locally'} onClick={signOut}><LogOut size={16}/> Sign out</button>
   </div>
  </section></main>
 }

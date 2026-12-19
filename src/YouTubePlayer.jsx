@@ -1,3 +1,4 @@
+import {reducedMotion} from './accessibility.mjs';
 import {readDevice,changeDevice} from './devicePreferences.mjs';
 import {lessonGuide,openingSecond} from './lessonGuide.mjs';
 import {clock} from './lessons.mjs';
@@ -21,7 +22,7 @@ export default function YouTubePlayer({openingCard,nextLesson,watchNext,reading,
   openingCard.current=null;
   window.scrollTo({top:0,behavior:'instant'});
   const node=screen.current;
-  if(card?.id!==row.id||!node.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(card?.id!==row.id||!node.animate||reducedMotion())return;
   const start=card.rect,end=node.getBoundingClientRect();
   if(!start.width||!end.width||start.bottom<=0||start.top>=innerHeight)return;
   const dx=start.left+start.width/2-(end.left+end.width/2);
@@ -71,7 +72,9 @@ export default function YouTubePlayer({openingCard,nextLesson,watchNext,reading,
   save(false);
  }
  if(action==='rate')setRate(value);if(action==='faster'||action==='slower'){const available=player.getAvailablePlaybackRates(),index=available.indexOf(player.getPlaybackRate()),next=Math.max(0,Math.min(available.length-1,index+(action==='faster'?1:-1)));setRate(available[next]);}};
- const keys=e=>{if(e.target?.matches?.('.lesson-track input')&&e.code==='Space'){
+ const keys=e=>{
+  if(e.target?.closest?.('button:focus-visible,summary:focus-visible,a:focus-visible'))return;
+  if(e.target?.matches?.('.lesson-track input')&&e.code==='Space'){
   e.preventDefault();
   if(!e.repeat)command.current?.('toggle');
   return;

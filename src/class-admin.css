@@ -26,3 +26,9 @@
  .ca>.ca-row:nth-child(2) svg{display:none}
  .ca .ca-item,.ca-settings{padding:12px}
 }
+
+.ca textarea{min-height:74px;resize:vertical;width:100%}
+.ca input:not([type=checkbox]),.ca select{min-width:0}
+.ca .ca-label small{line-height:1.55}
+.ca [role=status]{color:var(--muted);font-size:14px}
+@media(max-width:600px){.ca>.ca-row:nth-child(2){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}

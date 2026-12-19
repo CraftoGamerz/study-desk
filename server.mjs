@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 import {classroom} from './classroom.mjs';
 import {connectBoard} from './coursework.mjs';
 import {pack} from './src/portableBackup.mjs';
@@ -77,7 +78,10 @@ async function practicePage(res,req,p,sourceId,extraHeaders={}){
 const recognizeCrop=createOcrService();
 
 const baseDir=process.env.STUDY_DATA_DIR||path.join(app,'user-data');
-const accounts=await profiles(baseDir,fs.existsSync(path.join(app,'data/catalog.json')));
+const managed=fs.existsSync(path.join(app,'managed.json'))||fs.existsSync(path.join(app,'board-access.json'));
+const ownerOnly=fs.existsSync(path.join(app,'owner-only.flag'));
+if(ownerOnly&&managed)throw Error('Use a separate folder for the student edition. Your owner data was left unchanged.');
+const accounts=await profiles(baseDir,!managed&&fs.existsSync(path.join(app,'data/catalog.json')),ownerOnly);
 const desks=new Map();
 async function workspace({id,owner}){
  const dir=owner?baseDir:path.join(baseDir,'profiles',id),statePath=path.join(dir,'progress.json');
@@ -102,7 +106,8 @@ try{state=validState(JSON.parse(await fsp.readFile(statePath,'utf8')));}catch(e)
  if(e.code!=='ENOENT')throw Error('Progress file needs recovery; it was NOT reset. Restore a user-data backup. '+e.message);
  state=blankState();
 }
-let validIds,pdfIds;
+let validIds,pdfIds,room;
+const backupCatalog=()=>room?.merge(catalog)??catalog;
 function refreshCatalog(){catalog=sourceManager.combined();validIds=new Map(catalog.workbooks.flatMap(b=>b.sheets.flatMap(s=>s.rows.filter(r=>r.task).map(r=>[r.id,r]))));pdfIds=new Map(catalog.pdfs.map(p=>[p.id,p.pageCount]));}
 refreshCatalog();
 const snapshotPattern=/^(?:backup-\d+|daily-\d{4}-\d{2}-\d{2}|before-import)\.json$/;
@@ -116,7 +121,7 @@ async function persist(next){
  const tmp=statePath+'.tmp';
  const day=new Date().toLocaleDateString('sv-SE');
  if(day!==savedDay){
-  await snapshot('daily-'+day+'.json',pack(state.revision?state:next,catalog));
+  await snapshot('daily-'+day+'.json',pack(state.revision?state:next,backupCatalog()));
   savedDay=day;
  }
  await fsp.writeFile(tmp,JSON.stringify(next));
@@ -131,9 +136,9 @@ let writeQueue=Promise.resolve();
 const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>state,resolveFile:book=>sourceManager.resolve(catalog.files[book.fileId],root),onCatalog:refreshCatalog,applyFields:fields=>{const job=writeQueue.then(async()=>{const before=state,next=applyExcelFields(state,catalog,fields);next.revision=state.revision+1;validState(next);await persist(next);state=next;if(process.env.STUDY_SYNC!=='0')await sync.queue(before,next);});writeQueue=job.catch(()=>{});return job;}});
 
 
- const board=await connectBoard({app,dir,owner});
- const room=board?await classroom({app,dir,owner}):null;
- const librarySync=await library({app,dir,owner,manager:sourceManager,refresh:refreshCatalog});
+ const board=await connectBoard({app,dir,owner,managed});
+ room=board?await classroom({app,dir,owner,managed}):null;
+ const librarySync=managed?null:await library({app,dir,owner,manager:sourceManager,refresh:refreshCatalog});
  return async(req,res,url,localOrigin)=>{
   if(url.pathname==='/api/class-access'){
    if(!localOrigin||req.method!=='POST'||req.headers['x-desk-id']!==id)return json(res,403,{error:'Profile required.'});
@@ -158,14 +163,14 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
    if(!snapshotPattern.test(name))return json(res,404,{error:'Unknown backup.'});
    const saved=JSON.parse(await fsp.readFile(path.join(dir,name),'utf8'));
    if(saved.format==='study-desk')return json(res,200,saved);
-   return json(res,200,{...pack(validState(saved),catalog),createdAt:new Date(Number(name.slice(7,-5))).toISOString()});
+   return json(res,200,{...pack(validState(saved),backupCatalog()),createdAt:new Date(Number(name.slice(7,-5))).toISOString()});
   }
   if(['/api/class-sync','/api/class-admin'].includes(url.pathname)){
    if(!localOrigin||req.method!=='POST'||req.headers['x-desk-id']!==id)return json(res,403,{error:'Profile required.'});
    const admin=url.pathname==='/api/class-admin';
    if(admin&&!room?.admin)return json(res,403,{error:'Owner required.'});
    try{
-    if(!admin)return json(res,200,room?await room.sync():{});
+    if(!admin)return json(res,200,room?await room.sync(url.searchParams.get('files')!=='defer'):managed?{unconfigured:true}:{});
     return json(res,200,await room.manage(url.searchParams.get('op'),url.searchParams,await body(req,52428800)));
    }catch(e){return json(res,400,{error:e.message})}
   }
@@ -214,7 +219,7 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
     refreshCatalog();return json(res,200,{ok:true});
    }catch(e){return json(res,400,{error:e.message});}
   }
-  if(url.pathname==='/api/sync'&&req.method==='GET')return json(res,200,{...sync.status(),revision:state.revision});
+  if(url.pathname==='/api/sync'&&req.method==='GET')return json(res,200,{...sync.status(),revision:state.revision,classVersion:room?.generation()??0});
   if(url.pathname==='/api/sync'&&req.method==='POST'){try{const input=JSON.parse((await body(req)).toString('utf8')||'{}');if(input.bookId)await sync.resolve(input.bookId,input.choice);else{await sync.drain();await sync.scan(true);}return json(res,200,sync.status());}catch(e){return json(res,400,{error:e.message});}}
   const cellRoute=url.pathname.match(/^\/api\/workbooks\/([A-Za-z0-9]+)\/cells$/);
   if(cellRoute&&req.method==='PATCH'){try{return json(res,200,await sync.edit(cellRoute[1],JSON.parse((await body(req)).toString('utf8'))));}catch(e){return json(res,/CONFLICT/.test(e.message)?409:/LOCKED|permission|EACCES/i.test(e.message)?423:400,{error:e.message});}}
@@ -254,8 +259,13 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
    const body=Buffer.concat(chunks).toString('utf8');
    let input;try{input=JSON.parse(body);validState(input.state);}catch(e){return json(res,400,{error:e.message});}
    const job=writeQueue.then(async()=>{
-    if(input.expectedRevision!==state.revision)return json(res,409,{error:'Another tab saved newer progress. Export this tab as a backup, then reload.'});
     const next=validState(input.state);
+    if(input.expectedRevision!==state.revision){
+     // A lost response may replay the last committed save. Never reapply its side effects.
+     if(input.restore!==true&&input.expectedRevision===state.revision-1&&
+        isDeepStrictEqual({...next,revision:state.revision},state))return json(res,200,{revision:state.revision});
+     return json(res,409,{error:'Another tab saved newer progress. Export this tab as a backup, then reload.'});
+    }
     for(const [id,p] of Object.entries(next.progress)){
      const task=validIds.get(id);
      if(task&&p.score!=null&&task.maxMarks!==undefined&&p.score>task.maxMarks)return json(res,400,{error:'Score exceeds maximum marks.'});
@@ -265,7 +275,7 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
     }
     if(input.restore===true){
      const previous=validState({...state,preferences:input.priorPreferences??state.preferences});
-     await snapshot('before-import.json',pack(previous,catalog));
+     await snapshot('before-import.json',pack(previous,backupCatalog()));
     }
     next.revision=state.revision+1;const before=state;await persist(next);state=next;if(process.env.STUDY_SYNC!=='0')await sync.queue(before,next);json(res,200,{revision:state.revision});
    });writeQueue=job.catch(()=>{});await job;return;
@@ -295,11 +305,13 @@ const server=http.createServer(async(req,res)=>{
     try{return json(res,200,await accounts.account(req,res,JSON.parse((await body(req,4096)).toString())))}
     catch(e){return json(res,400,{error:e.message})}
    }
-   const p=accounts.current(req,res);return json(res,200,p?{name:p.name,id:p.id}:{first:await accounts.first()});
+   const p=accounts.current(req,res);return json(res,200,p?{name:p.name,id:p.id}:{first:await accounts.first(),ownerOnly});
   }
   if(url.pathname.startsWith('/api/')){
+   if(!['GET','HEAD'].includes(req.method)&&!localOrigin)return json(res,403,{error:'Open this request from Study Desk.'});
    const p=accounts.current(req);
    if(!p||req.headers['x-desk-id']&&req.headers['x-desk-id']!==p.id)return json(res,401,{error:'Sign in again.'});
+   if(ownerOnly&&!p.owner)return json(res,403,{error:'Owner required.'});
    if(!desks.has(p.id))desks.set(p.id,workspace(p).catch(e=>{desks.delete(p.id);throw e}));
    return await (await desks.get(p.id))(req,res,url,localOrigin);
   }
