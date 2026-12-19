@@ -20,15 +20,18 @@ Deno.serve(async req=>{
   if(req.method!=='POST'||!/^[0-9a-f]{64}$/.test(token))return fail(403);
   const digest=await hash(token),admin=digest===Deno.env.get('DESK_ADMIN_HASH');
   if(!admin&&digest!==Deno.env.get('DESK_BOARD_HASH')&&digest!==Deno.env.get('DESK_MEMBER_HASH'))return fail(403);
-  if(!admin&&op!=='sync'&&op!=='download')return fail(403);
+  if(!admin&&op!=='sync'&&op!=='download'&&op!=='access')return fail(403);
   const [{revision,document:doc}]=await db('desk_class?id=eq.1');
   const resources:Resource[]=doc.resources;
-  if(op==='sync'||op==='download'){
+  if(op==='sync'||op==='download'||op==='access'){
    const secret=req.headers.get('x-profile')||'';
    if(!/^[0-9a-f]{64}$/.test(secret))return fail(403);
    const id=(await hash(secret)).slice(0,24),profile=doc.profiles[id]||{};
+   const active=[doc.access?.[id],doc.access?.class].filter(h=>h&&(!h.until||h.until>Date.now()));
+   if(op==='access')return Response.json({id,holds:active});
+   if(active.length&&op==='download')return fail(403);
    const policy={...doc.policy,...profile,paused:!!(doc.policy.paused||profile.paused)};
-   const available=resources.filter(r=>!policy.paused&&r.state==='live'&&!policy.excluded?.includes(r.id));
+   const available=resources.filter(r=>!active.length&&!policy.paused&&r.state==='live'&&!policy.excluded?.includes(r.id));
    if(op==='download'){
     const entry=available.find(r=>r.current===input.get('key'));
     if(!entry)return fail(403);
@@ -44,7 +47,16 @@ Deno.serve(async req=>{
   if(!admin)return fail(403);
   if(op==='list')return Response.json({revision,...doc,clients:await db('desk_checkins?order=seen.desc')});
   if(Number(input.get('revision'))!==revision)return fail(409);
-  if(op==='upload'){
+  if(op==='set-access'){
+   const {target,minutes,reason}=await req.json();
+   if(typeof target!=='string'||(target!=='class'&&!/^[a-f0-9]{24}$/.test(target)))return fail(400);
+   if(![0,5,15,30,60,120,360,1440,10080,-1].includes(minutes)||!short(reason,240)||
+      (target==='class'&&minutes===-1))return fail(400);
+   if(target!=='class'&&!(await db('desk_checkins?select=id&id=eq.'+target)).length)return fail(400);
+   doc.access??={};
+   if(minutes===0)delete doc.access[target];
+   else doc.access[target]={target,reason:reason.trim(),until:minutes===-1?null:Date.now()+minutes*60000};
+  }else if(op==='upload'){
    const file=input.get('file')||'';
    if(!valid(file))return fail(400);
    const bytes=new Uint8Array(await req.arrayBuffer()),pdf=/\.pdf$/i.test(file);

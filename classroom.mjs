@@ -38,7 +38,7 @@ export async function classroom({app,dir,owner}){
   const url=new URL(legacy?config.url:config.url.replace(/desk-library$/,'desk-class'));
   if(!legacy)url.searchParams.set('op',op);
   for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);
-  const res=await fetch(url,{method:legacy?'GET':'POST',redirect:'error',signal:AbortSignal.timeout(60000),
+  const res=await fetch(url,{method:legacy?'GET':'POST',redirect:'error',signal:AbortSignal.timeout(op==='access'?5000:60000),
    headers:{'x-library-key':legacy?config.read:admin?config.write:config.read,'x-profile':profile},
    body:legacy?undefined:Buffer.isBuffer(body)?body:JSON.stringify(body)});
   if(!res.ok)throw Error(res.status===409?'Another change was saved. Refresh and try again.':res.status===403?'Access denied.':res.status===400?'Check your file and settings.':'Class service unavailable. Try again.');
@@ -52,7 +52,7 @@ export async function classroom({app,dir,owner}){
   }
   const revision=params.get('revision');
   if(!revision||!/^\d+$/.test(revision))throw Error('Refresh the console first.');
-  if(op==='save')return (await remote(op,{revision},JSON.parse(input.toString()))).json();
+  if(op==='save'||op==='set-access')return (await remote(op,{revision},JSON.parse(input.toString()))).json();
   const name=params.get('file');
   if(!valid(name)||!['upload','copy'].includes(op))throw Error('Select a semester and a valid Excel or PDF filename.');
   const bytes=op==='copy'?Buffer.from(await (await remote('',{file:name},{},true)).arrayBuffer()):input;
@@ -87,7 +87,7 @@ export async function classroom({app,dir,owner}){
  async function pull(){
   if(admin)return {admin:true};
   const next=await (await remote('sync',{},report())).json();
-  const changed=failed||next.revision!==manifest?.revision;
+  const changed=failed||next.revision!==manifest?.revision||JSON.stringify(next.resources)!==JSON.stringify(manifest?.resources);
   if(changed){
    const fresh=new Map();
    failed=false;
@@ -112,5 +112,22 @@ export async function classroom({app,dir,owner}){
  function locate(id){
   for(const {target,data} of assets.values())if(Object.hasOwn(data.files,id))return {target,mime:data.files[id].mime};
  }
- return {admin,manage,merge,locate,sync:()=>job??=pull().finally(()=>{job=null})};
+ const accessFile=path.join(base,'access.json');
+ let decision=admin?null:await read(accessFile).catch(()=>null),checking;
+ const locked=()=>!admin&&!!decision?.holds?.some(h=>!h.until||h.until>Date.now());
+ async function access(){
+  if(admin)return {holds:[]};
+  if(!checking)checking=(async()=>{
+   try{
+    const next=await (await remote('access')).json();
+    if(JSON.stringify(next)!==JSON.stringify(decision)){
+     decision=next;
+     await store(accessFile,next);
+    }
+    return next;
+   }catch{return {holds:[],...decision,offline:true}}
+  })().finally(()=>{checking=null});
+  return checking;
+ }
+ return {admin,manage,merge,locate,locked,access,sync:()=>job??=pull().finally(()=>{job=null})};
 }

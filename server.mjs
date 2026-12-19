@@ -135,6 +135,16 @@ const sync=await createSyncManager({app,dir,getCatalog:()=>catalog,getState:()=>
  const room=board?await classroom({app,dir,owner}):null;
  const librarySync=await library({app,dir,owner,manager:sourceManager,refresh:refreshCatalog});
  return async(req,res,url,localOrigin)=>{
+  if(url.pathname==='/api/class-access'){
+   if(!localOrigin||req.method!=='POST'||req.headers['x-desk-id']!==id)return json(res,403,{error:'Profile required.'});
+   return json(res,200,room?await room.access():{holds:[]});
+  }
+  if(room?.locked()){
+   if(req.method==='GET'&&url.pathname==='/api/catalog')return json(res,200,{workbooks:[],pdfs:[],files:{},warnings:[],classroom:{locked:true}});
+   if(req.method==='GET'&&url.pathname==='/api/sources')return json(res,200,{sources:[]});
+   if(url.pathname!=='/api/state'&&!(req.method==='GET'&&url.pathname==='/api/sync'))
+    return json(res,423,{error:'Managed Edition access is on hold.'});
+  }
   if(req.method==='GET'&&url.pathname==='/api/backups'){
    const files=(await fsp.readdir(dir)).filter(name=>snapshotPattern.test(name));
    const list=await Promise.all(files.map(async name=>{

@@ -3,7 +3,7 @@ import {Download,Upload,History,RefreshCw} from 'lucide-react';
 import {pack,unpack,combine} from './portableBackup.mjs';
 import {readDevice} from './devicePreferences.mjs';
 
-function download(backup){
+export function download(backup){
  const blob=new Blob([JSON.stringify(backup)],{type:'application/json'});
  const link=document.createElement('a');
  link.href=URL.createObjectURL(blob);

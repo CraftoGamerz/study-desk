@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {RefreshCw,FileSpreadsheet,FileText,Users,PanelsTopLeft,FolderOpen,ChevronRight,Upload} from 'lucide-react';
+import {Shield,RefreshCw,FileSpreadsheet,FileText,Users,PanelsTopLeft,FolderOpen,ChevronRight,Upload} from 'lucide-react';
 import {api} from './Sources.jsx';
 import './class-admin.css';
 
@@ -58,6 +58,29 @@ function Policy({data,target,save}){
    <button type="button" onClick={()=>set(personal?{alias:p.alias}:{})}>{personal?'Reset to class defaults':'Reset to personal preferences'}</button></div>
  </form>
 }
+function AccessControl({data,target,run}){
+ const group=target==='class';
+ const current=data.access?.[target];
+ const active=current&&(!current.until||current.until>Date.now());
+ const [minutes,setMinutes]=useState(30),[reason,setReason]=useState(active?current.reason:'');
+ const name=group?'all Managed Edition profiles':data.profiles[target]?.alias||target.slice(0,10);
+ function apply(value){
+  const action=value===0?'Restore access for ':value===-1?'Suspend until manually restored for ':'Pause for '+value+' minutes for ';
+  if(confirm(action+name+'?'))run('set-access',{},JSON.stringify({target,minutes:value,reason:value?reason:''}));
+ }
+ return <section className="ca-settings">
+  <h2>{group?'Class maintenance':'Application access'}</h2>
+  {active&&<div className="ca-row"><strong>{current.until?'On hold until '+new Date(current.until).toLocaleString():'Suspended indefinitely'}</strong>
+   <button onClick={()=>apply(0)}>Restore access</button></div>}
+  <small>{group?'Pause the Managed Edition for all students during an update. Your admin console stays open.':'Only this profile is affected. Class maintenance also applies.'} Students can export progress and sign out.</small>
+  <label>Duration<select value={minutes} onChange={e=>setMinutes(Number(e.target.value))}>
+   {[5,15,30,60,120,360,1440,10080].map(m=><option key={m} value={m}>{m<60?m+' minutes':m<1440?m/60+' hours':m/1440+' days'}</option>)}
+   {!group&&<option value="-1">Until I restore access</option>}
+  </select></label>
+  <label>Message to students<textarea maxLength={240} rows={2} placeholder="Optional reason or update instructions" value={reason} onChange={e=>setReason(e.target.value)}/></label>
+  <div className="ca-row"><button onClick={()=>apply(minutes)}><Shield/>{group?'Start maintenance':minutes===-1?'Suspend profile':'Pause profile'}</button></div>
+ </section>
+}
 export default function ClassAdmin(){
  const [data,set]=useState(),[tab,show]=useState('Resources'),[sem,semester]=useState('3'),[target,select]=useState(''),[busy,wait]=useState(false),[note,say]=useState(''),[q,search]=useState('');
  async function run(op='list',params={},body){
@@ -65,7 +88,7 @@ export default function ClassAdmin(){
   try{
    if(op!=='list')await request(op,{revision:data.revision,...params},body);
    set(await request('list'));
-   if(op!=='list')say(op==='save'?'Saved. Students receive changes at their next sync.':'Version staged. Select it and publish when ready.');
+   if(op!=='list')say(op==='set-access'?'Access updated. Connected profiles check within 45 seconds.':op==='save'?'Saved. Students receive changes at their next sync.':'Version staged. Select it and publish when ready.');
   }catch(e){say(e.message)}finally{wait(false)}
  }
  useEffect(()=>{run()},[]);
@@ -79,7 +102,7 @@ export default function ClassAdmin(){
   <div className="ca-row"><div className="ca-label"><h1>Class admin</h1>
    {data&&<small>Revision {data.revision} · {data.resources.filter(r=>r.state==='live').length} live · {data.clients.filter(c=>c.applied===data.revision&&c.status==='current').length} of {data.clients.length} profiles current</small>}</div>
    <button disabled={busy} onClick={()=>run()} title="Reload saved settings"><RefreshCw/> Refresh</button></div>
-  <div className="ca-row">{[['Resources',FolderOpen],['Profiles',Users],['Appearance',PanelsTopLeft]].map(([name,Icon])=><button key={name} aria-pressed={tab===name} onClick={()=>show(name)}><Icon/>{name}</button>)}</div>
+  <div className="ca-row">{[['Resources',FolderOpen],['Profiles',Users],['Appearance',PanelsTopLeft],['Access',Shield]].map(([name,Icon])=><button key={name} aria-pressed={tab===name} onClick={()=>show(name)}><Icon/>{name}</button>)}</div>
   <div role="status">{busy?'Connecting…':note}</div>
   {data&&<fieldset disabled={busy} key={data.revision}>
    {tab==='Resources'&&<>
@@ -100,11 +123,12 @@ export default function ClassAdmin(){
     {data.clients.filter(c=>(c.id+' '+(data.profiles[c.id]?.alias||'')).toLowerCase().includes(q.trim().toLowerCase())).map(c=><article className="ca-item" key={c.id}>
      <button className="ca-profile" aria-expanded={target===c.id} onClick={()=>select(target===c.id?'':c.id)}>
       <div className="ca-label">{data.profiles[c.id]?.alias||c.id.slice(0,10)}<small>{c.id.slice(0,10)} · {date(c.seen)} · {c.applied<0?'First sync':'r'+c.applied}</small></div>
-      {data.profiles[c.id]?.paused?'Paused':c.status==='error'?'Retry needed':c.applied===data.revision?'Current':'Pending'} <ChevronRight/>
+      {data.access?.[c.id]&&(!data.access[c.id].until||data.access[c.id].until>Date.now())?'Suspended':data.profiles[c.id]?.paused?'Resources paused':c.status==='error'?'Retry needed':c.applied===data.revision?'Current':'Pending'} <ChevronRight/>
      </button>
-     {target===c.id&&<Policy data={data} target={c.id} save={save}/>}
+     {target===c.id&&<><AccessControl data={data} target={c.id} run={run}/><Policy data={data} target={c.id} save={save}/></>}
     </article>)}
    </>}
+   {tab==='Access'&&<AccessControl data={data} target="class" run={run}/>}
    {tab==='Appearance'&&<Policy data={data} save={save}/>}
   </fieldset>}
  </div>

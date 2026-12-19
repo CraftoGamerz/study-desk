@@ -1,3 +1,4 @@
+import {AccessScreen,useManagedAccess} from './ManagedAccess.jsx';
 import BackupSettings from './BackupSettings.jsx';
 import {readDevice,changeDevice} from './devicePreferences.mjs';
 import {AccountMenu,Today,SubjectStats} from './WorkspaceControls.jsx';
@@ -43,7 +44,12 @@ function App(){
  useEffect(()=>{const renamed=()=>refreshName(v=>v+1);window.addEventListener('desk-rename',renamed);return()=>window.removeEventListener('desk-rename',renamed)},[]);
  const {catalog,state,update,error,saving,sources,refresh,restore}=useLocalStore(),[route,go]=useRoute();
  const view=route.get('view')||'overview';
+ const access=useManagedAccess();
  const room=catalog?.classroom;
+ const held=access.status?.holds?.length>0;
+ useEffect(()=>{
+  if(access.status&&!held&&room?.locked)refresh().catch(()=>{});
+ },[held,room?.locked,!!access.status]);
  const forced=room?.policy?.theme;
  const effective=t=>forced==='light'||forced==='dark'?forced:t;
  const [localTheme,setLocalTheme]=useState(readTheme);
@@ -53,6 +59,9 @@ useEffect(()=>{if(!state)return;applyTheme(effective(theme));try{localStorage.se
 useEffect(()=>{const fn=e=>{if(e.key===THEME_KEY&&(e.newValue==='dark'||e.newValue==='light'))setLocalTheme(e.newValue);};window.addEventListener('storage',fn);return()=>window.removeEventListener('storage',fn);},[]);
  if(error)return <div className="startup"><h1>Let’s reconnect your desk.</h1><p>{error}</p><p>Start the local server with <code>npm run dev</code>, then reload.</p><button onClick={()=>location.reload()}>Try again</button></div>;
  if(!catalog||!state)return null;
+ if(!access.status)return <div className="startup">Opening Study Desk…</div>;
+ if(held)return <AccessScreen access={access} state={state} catalog={catalog} saving={saving}/>;
+ if(room?.locked)return <div className="startup"><button className="button" onClick={()=>location.reload()}>Reconnect to Study Desk</button></div>;
  return <WorkspaceShell catalog={catalog} state={state} update={update} route={route} go={go} saving={saving} view={view}><ActivityTracker catalog={catalog} route={route} update={update}/>
 
   {view==='continue'&&<Continue catalog={catalog} state={state} update={update}/>}
