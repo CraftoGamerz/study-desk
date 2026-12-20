@@ -1,8 +1,6 @@
 import LessonMaterials from './LessonMaterials.jsx';
 import './watch.css';
-import ModulePicker from './ModulePicker.jsx';
-import {ResetFilters} from './WorkspaceControls.jsx';
-import {clock} from './lessons.mjs';
+import LessonFeed from './LessonFeed.jsx';
 import {X,ExternalLink,ArrowLeft} from 'lucide-react';
 import StudyMaterialTabs from './StudyMaterialTabs.jsx';
 import ActiveReading from './ActiveReading.jsx';
@@ -13,8 +11,7 @@ import {resumePage} from './bookFiles.mjs';
 import React,{useMemo,useState,useEffect,useRef} from 'react';
 import {tasksOf} from './model.mjs';
 import {primaryVideo,videoKey,isLab} from './studyFlow.mjs';
-import {subjectQueues,coverage,completeVideo,keepVideo} from './videoStudy.mjs';
-import VideoThumbnail from './VideoThumbnail.jsx';
+import {subjectQueues,completeVideo,keepVideo} from './videoStudy.mjs';
 import YouTubePlayer from './YouTubePlayer.jsx';
 const PRACTICE_CHANNEL='study-desk-practice';
 const PRACTICE_LOCATION_KEY='study-desk-practice-locations-v3';
@@ -50,7 +47,14 @@ export default function VideoDashboard({catalog,state,update,route,go,scope,setS
   window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
  },[materialsOpen,reading,selected?.id]);
  const [filter,choose]=useState('all');
- const queues=useMemo(()=>subjectQueues(catalog,state,scope==='All collections'?(state.preferences?.defaultSemester||'Semester 3'):scope,mode,selected),[catalog,state,scope,mode,selected]),filtered=queues.filter(g=>g.next),reserved=new Set(),visible=filter==='all'?filtered:filtered.flatMap(group=>{
+ const queues=useMemo(()=>subjectQueues(catalog,state,scope,mode,selected),[catalog,state,scope,mode,selected]);
+ const nextLesson=useMemo(()=>{
+  if(!selected)return;
+  const category=isLab(selected)?'labs':'classes';
+  const active=scope===selected.collection&&mode===category?queues:subjectQueues(catalog,state,selected.collection,category,selected);
+  return active.find(g=>g.id===selected.sheetId)?.next;
+ },[catalog,state,scope,mode,selected,queues]);
+ const filtered=queues.filter(g=>g.next),reserved=new Set(),visible=filter==='all'?filtered:filtered.flatMap(group=>{
   const choices=group.choices.filter(e=>!reserved.has(e.key)&&(filter==='doing'?e.doing:e.due));
   if(choices.length)reserved.add(choices[0].key);
   return choices.length?[{...group,next:choices[0].row,reason:filter==='doing'?'Resume':'Review due',choices}]:[];
@@ -58,32 +62,12 @@ export default function VideoDashboard({catalog,state,update,route,go,scope,setS
   const thumbnail=event?.currentTarget.closest('.video-study-card')?.querySelector('.video-thumbnail');
   openingCard.current=thumbnail?{id:r.id,rect:thumbnail.getBoundingClientRect(),src:thumbnail.querySelector('img')?.currentSrc}:null;
   if(selected&&state.progress[selected.id]?.status==='doing'&&videoKey(primaryVideo(selected))!==videoKey(primaryVideo(r)))setPending(r);else go('overview',{watch:r.id,mode:isLab(r)?'labs':'classes'});};
- return <section className='video-dashboard'><dialog ref={dialog} className='switch-dialog' aria-labelledby='switch-title' onCancel={()=>setPending(null)}><h2 id='switch-title'>Before the next video</h2><p>How would you like to leave {selected?.title}?</p><div className='switch-choices'><button className='button primary' onClick={()=>finishSwitch(true)}>Done watching</button><button className='button secondary' onClick={()=>finishSwitch(false)}>Keep in progress</button></div><button className='text-button' onClick={()=>setPending(null)}>Cancel · stay here</button></dialog>{selected&&<div data-split={state.preferences.studySplit||'balanced'} className={'watch-workspace'+(cinema?' cinema-mode':'')+(materialsOpen?' materials-open':'')+(reading?' reading-open':'')}><div className='watch-primary'><YouTubePlayer openingCard={openingCard} nextLesson={queues.find(g=>g.id===selected.sheetId)?.next} watchNext={watch} reading={!!reading} cinema={cinema} onCinema={toggleCinema} materialsOpen={materialsOpen} onToggleMaterials={()=>materialsOpen?closeMaterials():setMaterialsOpen(true)} key={selected.id} pausedForSwitch={!!pending||!!reading} row={selected} catalog={catalog} state={state} update={update} onClose={()=>go('overview',{mode})}/></div> {materialsOpen&&<LessonMaterials key={selected.sheetId+materialSemester} hidden={!!reading}
+ return <section className='video-dashboard'><dialog ref={dialog} className='switch-dialog' aria-labelledby='switch-title' onCancel={()=>setPending(null)}><h2 id='switch-title'>Before the next video</h2><p>How would you like to leave {selected?.title}?</p><div className='switch-choices'><button className='button primary' onClick={()=>finishSwitch(true)}>Done watching</button><button className='button secondary' onClick={()=>finishSwitch(false)}>Keep in progress</button></div><button className='text-button' onClick={()=>setPending(null)}>Cancel · stay here</button></dialog>{selected&&<div data-split={state.preferences.studySplit||'balanced'} className={'watch-workspace'+(cinema?' cinema-mode':'')+(materialsOpen?' materials-open':'')+(reading?' reading-open':'')}><div className='watch-primary'><YouTubePlayer openingCard={openingCard} nextLesson={nextLesson} watchNext={watch} reading={!!reading} cinema={cinema} onCinema={toggleCinema} materialsOpen={materialsOpen} onToggleMaterials={()=>materialsOpen?closeMaterials():setMaterialsOpen(true)} key={selected.id} pausedForSwitch={!!pending||!!reading} row={selected} catalog={catalog} state={state} update={update} onClose={()=>go('overview',{mode})}/></div> {materialsOpen&&<LessonMaterials key={selected.sheetId+materialSemester} hidden={!!reading}
     selected={selected} semester={materialSemester} options={semesterOptions} pdfs={materialPdfs} materials={materials}
     changeSemester={setMaterialSemester} practiceSource={practiceSource} openPdf={openPdf} state={state} update={update} go={go}
     practice={()=>{setPracticeFocus(materialSemester===selected.collection?selected.sheetName:'');setReading({kind:'web',sourceId:practiceSource.id})}}
-    close={closeMaterials}/>}{readingPdf&&<PdfDrawer pdf={readingPdf} page={reading.page} setPage={page=>setReading(r=>({...r,page}))} onClose={()=>setReading(null)} catalog={catalog} state={state} update={update} practiceSource={practiceSource} onSelectPractice={()=>{setPracticeFocus(selected.collection===materialSemester?selected.sheetName:'');setReading({kind:'web',sourceId:practiceSource.id});}}/ >}{reading?.kind==='web'&&<aside className='pdf-study-drawer web-practice-drawer' role='dialog' aria-label='Expandable module practice'><div className='drawer-heading material-drawer-heading'><strong className='drawer-title' title={practiceSubject||sources.find(s=>s.id===reading.sourceId)?.label||materialSemester+' · Mock test'}>{practiceSubject||sources.find(s=>s.id===reading.sourceId)?.label||materialSemester+' · Mock test'}</strong><div className='drawer-header-tools'><StudyMaterialTabs active='practice' className='compact' onSelectPdfs={()=>{setReading(null);}}/><div className='drawer-actions drawer-icon-actions'><button type='button' className='drawer-icon-action' title='Open practice page in a new tab' aria-label='Open practice page in a new tab' onClick={()=>window.open('/api/practice/'+reading.sourceId+'/web/index.html?subject='+encodeURIComponent(practiceSubject)+'&semester='+encodeURIComponent(materialSemester),'_blank','noopener,noreferrer')}><ExternalLink size={17}/></button><button type='button' className='drawer-icon-action' title='Close mock test' aria-label='Close mock test' onClick={()=>setReading(null)}><X size={18}/></button></div></div></div><iframe key={reading.sourceId} ref={practiceFrame} onLoad={sendPracticeFocus} title={practiceSubject?practiceSubject+' mock test':materialSemester+' expandable mock test'} sandbox='allow-scripts' src={'/api/practice/'+reading.sourceId+'/web/index.html?v='+encodeURIComponent(sources.find(s=>s.id===reading.sourceId)?.indexedAt||'')} loading='lazy'/></aside>}</div>}<div className='toolbar'><div className='segmented' aria-label='Video categories'>{[['classes','Classes'],['labs','Labs & workshops']].map(([key,label])=><button key={key} aria-pressed={mode===key} className={mode===key?'active':''} onClick={()=>{go('overview',{mode:key});}}>{label}</button>)}</div><select aria-label='Video semester' value={scope} onChange={e=>{setScope(e.target.value);}}>{[...new Set(['Semester 3','Semester 4','Semester 5','Semester 6','Semester 7','Semester 8',...rows.map(r=>r.collection)])].map(c=><option key={c}>{c}</option>)}</select>
-<ModulePicker catalog={catalog} state={state} update={update} scope={scope==='All collections'?(state.preferences.defaultSemester||'Semester 3'):scope} mode={mode} selected={selected}/>
-<select aria-label="Recommendation order"  value={state.preferences.feedOrder||'smart'} onChange={e=>{const feedOrder=e.target.value;update(s=>({...s,preferences:{...s.preferences,feedOrder}}))}}>
-<option value="smart">For you</option><option value="syllabus">Syllabus order</option><option value="finish">Finish first</option></select>
-<select aria-label="Time remaining" value={state.preferences.feedMinutes||0} onChange={e=>{const feedMinutes=Number(e.target.value);update(s=>({...s,preferences:{...s.preferences,feedMinutes}}))}}>
-<option value="0">Any length</option>{[10,20,30,60].map(m=><option key={m} value={m}>Within {m} min</option>)}</select>
-<select aria-label="Lesson status" value={filter} onChange={e=>choose(e.target.value)}><option value="all">All lessons</option><option value="doing">In progress</option><option value="due">Review due</option></select>
-{(filter!=='all'||!!state.preferences.feedMinutes||!['smart',undefined].includes(state.preferences.feedOrder))&&<ResetFilters onClick={()=>{choose('all');update(s=>({...s,preferences:{...s.preferences,feedOrder:'smart',feedMinutes:0}}))}}/>}</div>
-{!visible.length&&!!filtered.length&&<div className="empty"><button className="button secondary" onClick={()=>choose('all')}>No matches · Show all lessons</button></div>}
-<div key={selected?.id||'feed'} className='video-grid-flow' aria-label='Subject video grid'><div className='video-study-grid'>
-{visible.map(group=>{
- const row=group.next,[pick,...more]=group.choices;
- return <article className="video-study-card" key={pick.key}>
- <button className="video-card-open" style={{position:'relative'}} onClick={event=>watch(row,event)} aria-label={'Watch '+pick.title}>
- <VideoThumbnail url={primaryVideo(row)}/>
- {!!pick.duration&&<><span style={{position:'absolute',bottom:9,right:8,background:'#111e',color:'white',padding:'3px 6px',borderRadius:5,fontSize:12}}>{clock(pick.remaining)}{pick.duration!==pick.remaining?' left':pick.sections?.length?' focus':''}</span>
- <span style={{position:'absolute',bottom:0,left:0,height:3,background:'#ff6363',width:100*(1-pick.remaining/pick.duration)+'%'}}/></>}</button>
- <div className="video-card-body"><p className="eyebrow">{group.title} · {group.done}/{group.total} · {group.reason}</p>
- <h3><button className="text-button" onClick={event=>watch(row,event)}>{pick.title}</button></h3>
- <p className="small muted">{pick.channel} {row.module&&' · Module '+row.module}</p>
- <a className="text-button" href={'#view=library&book='+row.bookId+'&sheet='+row.sheetId+'&row='+row.id}>{row.title} ↗</a>
- {!!more.length&&<details style={{marginTop:8}}><summary style={{cursor:'pointer'}}>More in {group.title}</summary>{more.slice(0,3).map(e=><button style={{display:'block',textAlign:'left',marginTop:9}} className="text-button" key={e.key} onClick={()=>watch(e.row)}>{e.duration?clock(e.remaining)+' · ':''}{e.title}</button>)}</details>}</div></article>
-})}</div>{!filtered.length&&<div className="empty">{state.preferences.feedMinutes?<button className="button secondary" onClick={()=>update(s=>({...s,preferences:{...s.preferences,feedMinutes:0}}))}>No lessons fit · Clear time limit</button>:queues.length?'No more unfinished lessons in this selection.':'No lessons connected for this selection.'}</div>}</div><ActiveReading catalog={catalog} state={state} scope={scope} related={materials.related}/></section>;
+    close={closeMaterials}/>}{readingPdf&&<PdfDrawer pdf={readingPdf} page={reading.page} setPage={page=>setReading(r=>({...r,page}))} onClose={()=>setReading(null)} catalog={catalog} state={state} update={update} practiceSource={practiceSource} onSelectPractice={()=>{setPracticeFocus(selected.collection===materialSemester?selected.sheetName:'');setReading({kind:'web',sourceId:practiceSource.id});}}/ >}{reading?.kind==='web'&&<aside className='pdf-study-drawer web-practice-drawer' role='dialog' aria-label='Expandable module practice'><div className='drawer-heading material-drawer-heading'><strong className='drawer-title' title={practiceSubject||sources.find(s=>s.id===reading.sourceId)?.label||materialSemester+' · Mock test'}>{practiceSubject||sources.find(s=>s.id===reading.sourceId)?.label||materialSemester+' · Mock test'}</strong><div className='drawer-header-tools'><StudyMaterialTabs active='practice' className='compact' onSelectPdfs={()=>{setReading(null);}}/><div className='drawer-actions drawer-icon-actions'><button type='button' className='drawer-icon-action' title='Open practice page in a new tab' aria-label='Open practice page in a new tab' onClick={()=>window.open('/api/practice/'+reading.sourceId+'/web/index.html?subject='+encodeURIComponent(practiceSubject)+'&semester='+encodeURIComponent(materialSemester),'_blank','noopener,noreferrer')}><ExternalLink size={17}/></button><button type='button' className='drawer-icon-action' title='Close mock test' aria-label='Close mock test' onClick={()=>setReading(null)}><X size={18}/></button></div></div></div><iframe key={reading.sourceId} ref={practiceFrame} onLoad={sendPracticeFocus} title={practiceSubject?practiceSubject+' mock test':materialSemester+' expandable mock test'} sandbox='allow-scripts' src={'/api/practice/'+reading.sourceId+'/web/index.html?v='+encodeURIComponent(sources.find(s=>s.id===reading.sourceId)?.indexedAt||'')} loading='lazy'/></aside>}</div>}
+ <LessonFeed {...{catalog,state,update,mode,scope,setScope,rows,selected,queues,visible,filter,choose,go,watch}}/>
+ <ActiveReading catalog={catalog} state={state} scope={scope} related={materials.related}/></section>;
 }
 

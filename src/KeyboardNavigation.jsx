@@ -18,7 +18,8 @@ export default function KeyboardNavigation(){
  if(!target||target.closest('input,textarea,select,[contenteditable="true"],[role="textbox"],[role="combobox"],.textLayer,.pdf-page-stage,video,iframe,dialog[open],#row-dialog'))return;
  if(window.getSelection()?.toString())return;
  if(e.altKey){if(!['ArrowUp','ArrowDown'].includes(e.key)||e.shiftKey)return;const links=[...document.querySelectorAll('.compact-nav button,.sidebar nav button')].filter(visible),index=links.findIndex(x=>x.getAttribute('aria-current')==='page'),next=index+(e.key==='ArrowDown'?1:-1);if(links[next]){e.preventDefault();links[next].click();links[next].focus({preventScroll:true});}return;}
- if(e.key==='/'){const search=document.querySelector('[aria-label="Search your study desk"]');if(search){e.preventDefault();search.focus();}return;}
+ if(document.querySelector('.drawer-active')&&['/','?'].includes(e.key))return;
+ if(e.key==='/'){const search=document.querySelector('[aria-label="Search your study desk"]');if(search){e.preventDefault();search.focus();search.select();}return;}
  if(e.key==='?'){e.preventDefault();setOpen(true);return;}
  if(e.shiftKey||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
  let group=target.closest(groups);

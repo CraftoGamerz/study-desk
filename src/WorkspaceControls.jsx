@@ -5,7 +5,7 @@ import {today,addDays} from './model.mjs';
 import {subjectQueues} from './videoStudy.mjs';
 import {signOut} from './Profile.jsx';
 
-export function AccountMenu({saving,go,dense,setDense}){
+export function AccountMenu({saving,go,dense,setDense,hidden=[],density}){
  const ref=useRef(null);
  useEffect(()=>{
   function close(e){
@@ -24,20 +24,22 @@ export function AccountMenu({saving,go,dense,setDense}){
  <summary aria-label="Account and display" title="Account and display">{window.deskName.slice(0,2).toUpperCase()}</summary>
  <div className="desk-menu">
  <strong>{window.deskName}</strong>
- <button onClick={()=>visit('insights')}><ChartNoAxesColumn/>Progress</button>
+ {!hidden.includes('insights')&&<button onClick={()=>visit('insights')}><ChartNoAxesColumn/>Progress</button>}
  <button onClick={()=>visit('settings')}><Settings/>Settings & backup</button>
  <button onClick={()=>{ref.current.open=false;go('settings',{section:'accessibility'});requestAnimationFrame(focusAccessibility)}}><Accessibility/>Accessibility</button>
- <button aria-pressed={dense} onClick={()=>setDense(!dense)}><Rows3/>Compact layout{dense&&<Check/>}</button>
+ <button disabled={density==='compact'||density==='normal'} title={density==='compact'||density==='normal'?'Layout set by your class':undefined} aria-pressed={dense} onClick={()=>setDense(!dense)}><Rows3/>Compact layout{dense&&<Check/>}</button>
  <button disabled={saving!=='Saved locally'} title={saving} onClick={signOut}><LogOut/>Sign out</button>
  </div></details>
 }
-export function Today({state,go}){
+export function Today({state,go,hidden=[]}){
  const date=today();
  const minutes=state.sessions.reduce((n,s)=>n+(s.date===date?s.minutes:0),0);
  const open=state.assignments.filter(a=>!a.archived&&a.status!=='submitted');
  const late=open.filter(a=>a.dueDate&&a.dueDate<date).length;
- return <section className="desk-today"><button onClick={()=>go('focus')}><Clock3/>Today<strong>{minutes} min</strong></button>
- <button onClick={()=>go('assignments')}><ListChecks/>{late?'Overdue':'Open tasks'}<strong>{late||open.length}</strong></button></section>
+ if(hidden.includes('assignments')&&hidden.includes('focus'))return null;
+ return <section className="desk-today" aria-label="Daily summary">
+ {!hidden.includes('focus')&&<button onClick={()=>go('focus')}><Clock3/>Today<strong>{minutes} min</strong></button>}
+ {!hidden.includes('assignments')&&<button onClick={()=>go('assignments')}><ListChecks/>{late?'Overdue':'Open tasks'}<strong>{late||open.length}</strong></button>}</section>
 }
 export function SubjectStats({state,catalog,scope}){
  const [days,range]=useState(7),[mode,change]=useState('classes');

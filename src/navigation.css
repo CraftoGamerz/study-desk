@@ -1,0 +1,160 @@
+/* Keep the menu trigger and wordmark on one baseline in either layout. */
+#study-side.sidebar {
+ border-right:1px solid var(--line);padding:0 12px 12px;
+ overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-top:68px
+}
+#study-side::before{display:none}
+#study-side.sidebar .brand {
+ font-size:18px;letter-spacing:-.65px;gap:9px;margin:0 -12px 0;
+ min-height:66px;padding:0 12px 0 66px;align-items:center;display:flex;
+ justify-content:flex-start;z-index:4;border:0;border-radius:0;color:var(--ink);background:var(--paper)!important
+}
+#study-side .brand-icon{display:flex;align-items:center;justify-content:center}
+#study-side.sidebar nav{
+ display:flex;flex-direction:column;flex:none;align-items:stretch;
+ margin:0 0 14px;gap:8px;overflow:visible
+}
+#study-side .desk-nav-group{display:grid;gap:2px;min-width:0}
+#study-side.sidebar .workspace-label{
+ display:block;padding:0 12px;margin:10px 0 5px;
+ font-weight:600;text-transform:uppercase;letter-spacing:.10em!important;
+ color:var(--muted);line-height:1.5
+}
+#study-side.sidebar nav button {
+ gap:14px;padding:7px 12px;min-width:0;line-height:1.35;
+ color:var(--ink);white-space:normal;text-align:left;flex-wrap:nowrap;
+ scroll-margin-block:5px
+}
+#study-side.sidebar nav svg{width:19px;height:19px;stroke-width:1.75;color:var(--muted)}
+#study-side.sidebar nav button[aria-current=page]{
+ background:var(--desk-hover)!important;color:var(--ink)!important;font-weight:650!important
+}
+#study-side.sidebar nav button:is(:hover,[aria-current=page]) svg{color:var(--ink);stroke-width:2}
+#study-side.sidebar .desk-today{padding-top:9px}
+#study-side.sidebar .desk-today button{gap:14px}
+#study-side.sidebar .desk-today strong{font-weight:600;color:var(--ink)}
+:root:root .app-shell .compact-nav{
+ border-right:1px solid var(--line);gap:7px;overflow-y:auto;scrollbar-width:none;
+ overscroll-behavior:contain
+}
+:root:root .app-shell .compact-nav button{flex:none}
+:root:root .app-shell .compact-nav button[aria-current=page]{background:var(--desk-hover)}
+:root:root .app-shell .compact-nav button svg{stroke-width:1.75}
+:root:root .app-shell .compact-nav button[aria-current=page] svg{stroke-width:2.2}
+:root:root .app-shell.sidebar-collapsed .compact-brand{
+ left:66px;gap:9px;padding:0;letter-spacing:-.65px;font-weight:700;font-size:18px
+}
+:root:root:root .app-shell>.sidebar-toggle.icon-button:not(:focus-visible),
+:root:root:root .app-shell .keyboard-help:not(:focus-visible){box-shadow:none!important}
+:root:root .app-shell>.sidebar-toggle.icon-button{z-index:65}
+:root:root .app-shell .topbar-right{flex-wrap:nowrap;flex-shrink:0;max-width:none}
+.app-shell .topbar-crumb{font-size:14px;letter-spacing:-.2px;font-weight:600;color:var(--ink)}
+:root:root .app-shell .topbar .keyboard-help{
+ width:38px;height:38px;border-radius:12px;border:0;
+ color:var(--muted);background:transparent!important;display:inline-grid;place-items:center;padding:0
+}
+:root:root .app-shell .topbar .keyboard-help:hover{color:var(--ink);background:var(--chip)!important}
+:root:root .app-shell .topbar .desk-account>summary{
+ width:36px;height:36px;border:1px solid var(--line);color:var(--ink)
+}
+:root:root .app-shell .topbar .desk-account[open]>summary{outline:2px solid var(--muted);outline-offset:2px}
+:root:root .app-shell .desk-account .desk-menu{max-height:calc(100dvh - 82px);overflow:auto;overscroll-behavior:contain}
+:root:root .app-shell .desk-account .desk-menu strong{margin:0 4px 6px;padding:9px 7px 12px}
+:root:root .app-shell .desk-account .desk-menu button:last-child{margin-top:6px}
+:root:root .app-shell .global-search{min-width:0;flex:1;position:relative;max-width:620px}
+:root:root:root .app-shell .global-search input{
+ display:block;height:42px;min-width:0;border:1px solid var(--line);border-radius:13px;
+ background:var(--desk-surface);padding:0 46px 0 42px;line-height:1.4;font-size:14px
+}
+:root:root:root .app-shell .global-search input::placeholder{color:var(--muted);opacity:1}
+:root:root:root .app-shell .global-search input:focus{background:var(--paper)}
+.app-shell .topbar .global-search .search-symbol{
+ position:absolute;display:block;pointer-events:none;left:15px;top:50%;transform:translateY(-50%);color:var(--muted)
+}
+.app-shell .global-search:focus-within .search-symbol{color:var(--ink)}
+.global-search kbd{
+ position:absolute;right:12px;top:50%;transform:translateY(-50%);
+ display:grid;place-items:center;color:var(--muted);border:1px solid var(--desk-line);border-radius:6px;
+ width:22px;height:23px;box-shadow:0 1px 0 var(--line);font:500 13px/1 system-ui;pointer-events:none
+}
+.global-search:focus-within kbd{visibility:hidden}
+:root:root .app-shell .global-results{
+ background:var(--elev);border:1px solid var(--desk-line);padding:6px;
+ box-shadow:0 14px 42px #0002,0 3px 10px #0001;overscroll-behavior:contain
+}
+:root:root .app-shell .global-results button[role=option]{
+ display:flex;gap:12px;padding:10px 12px;border-radius:10px;
+ font-size:14px;line-height:1.35;color:var(--ink)
+}
+:root:root .global-results button[role=option] span{flex:1;min-width:0}
+:root:root .global-results button[role=option] span small{margin-top:3px}
+.global-results .result-symbol{color:var(--muted);flex:none}
+.global-results [aria-selected=true] .result-symbol{color:var(--ink)}
+:root:root .app-shell .global-results [role=option] .result-kind{font-size:12px}
+:root:root .app-shell .global-results p{margin:0;color:var(--muted)}
+@media(max-width:850px){
+ body:has(.app-shell.drawer-active){overflow:hidden}
+ .desk-nav-shade{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4);animation:desk-scrim-enter 140ms ease-out}
+ #study-side.sidebar{
+  position:fixed;inset:0 auto 0 0;width:min(286px,86vw);height:100dvh;display:flex;
+  z-index:61;background:var(--paper);border-bottom:0
+ }
+ :root:root .app-shell .main-shell,:root:root .app-shell.sidebar-collapsed .main-shell{margin-left:56px;min-width:0;width:auto}
+ :root:root .app-shell.sidebar-collapsed .compact-nav{width:56px}
+ :root:root .app-shell.sidebar-collapsed .compact-brand{left:65px}
+ :root:root .app-shell .topbar{padding-inline:150px 14px;gap:10px}
+ :root:root .app-shell .desk-account .desk-menu{position:fixed;top:63px;right:12px}
+ :root:root .app-shell .global-results{position:fixed;inset:67px 12px auto}
+}
+@media(max-width:680px){
+ :root:root .app-shell.sidebar-collapsed .compact-brand span{display:none}
+ :root:root .app-shell .main-shell .topbar{padding-inline:48px 10px;gap:6px}
+ :root:root:root .app-shell .global-search input{padding-left:36px;font-size:16px}
+ :root:root:root .app-shell .global-search input:placeholder-shown{padding-right:8px}
+ .app-shell .topbar .global-search .search-symbol{left:11px}
+ .app-shell .global-search kbd{display:none}
+}
+.global-search .search-back{display:none}
+@media(max-width:480px){
+ :root:root .app-shell .topbar .global-search:not(:focus-within){flex:0 0 42px;margin-left:auto}
+ :root:root:root .app-shell .global-search:not(:focus-within) input{
+  width:42px;padding:0;text-indent:100%;cursor:pointer;color:transparent;border-radius:50%
+ }
+ :root:root:root .app-shell .global-search:not(:focus-within) input::placeholder{color:transparent}
+ :root:root .app-shell .global-search:not(:focus-within) .search-symbol{left:50%;transform:translate(-50%,-50%);color:var(--ink)}
+ :root:root .app-shell .global-search:not(:focus-within) .search-clear{display:none}
+ :root:root .app-shell .topbar .global-search:focus-within .search-symbol{display:none}
+ :root:root .app-shell .topbar .global-search:focus-within .search-back{
+  position:absolute;left:2px;top:2px;width:38px;height:38px;
+  display:grid;place-items:center;padding:0;color:var(--ink);
+  border-radius:10px;border:none;background:transparent;box-shadow:none
+ }
+ :root:root:root .app-shell .topbar .global-search:focus-within input{padding-left:43px}
+
+ :root:root .app-shell .topbar-right{gap:2px}
+ :root:root .app-shell .main-shell .topbar{gap:3px;padding-right:8px}
+ :root:root .app-shell .topbar .global-search:focus-within{position:fixed;inset:12px 10px auto;z-index:80}
+ .app-shell .topbar:has(.global-search:focus-within)::after{
+  content:"";position:fixed;inset:0 0 auto;height:66px;z-index:75;background:var(--paper)
+ }
+ .app-shell.sidebar-collapsed:has(.global-search:focus-within)>:is(.compact-brand,.sidebar-toggle){visibility:hidden}
+ :root:root .app-shell .topbar:has(.global-search:focus-within) .topbar-right{opacity:0;pointer-events:none}
+}
+#study-side.sidebar .brand{position:sticky;top:0;flex-shrink:0}
+:root:root .app-shell .global-results button[role=option]:not(:hover):not([aria-selected=true]){
+ background:transparent!important;box-shadow:none!important
+}
+:root:root .app-shell .global-results button[role=option][aria-selected=true]{
+ background:var(--desk-hover)!important;box-shadow:inset 3px 0 var(--ink)
+}
+
+.app-shell .global-results .result-copy{display:block}
+.app-shell .global-results .result-title,.app-shell .global-results .result-detail{
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere
+}
+.app-shell .global-results .result-title{font-weight:550}
+.app-shell .global-results .result-detail{-webkit-line-clamp:1}
+@media(max-width:480px){
+ :root:root .app-shell .global-results button[role=option]{gap:8px;padding:10px 8px}
+ :root:root .app-shell .global-results button[role=option] .result-kind{font-size:11px;max-width:54px;text-align:right}
+}
