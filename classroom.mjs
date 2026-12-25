@@ -139,8 +139,12 @@ export async function classroom({app,dir,owner,managed=false}){
  function merge(c){
   const result={...c,workbooks:[...c.workbooks],pdfs:[...c.pdfs],files:{...c.files},
    classroom:admin?{admin:true}:{id:manifest?.id,policy:manifest?.policy,revision:manifest?.revision,maintenance:manifest?.maintenance,failed,deferred,release:manifest?.release}};
-  for(const {data} of assets.values()){
-   result.workbooks.push(...data.workbooks);result.pdfs.push(...data.pdfs);Object.assign(result.files,data.files);
+  for(const {target,data} of assets.values()){
+   // Use the release filename so older downloaded indexes work without a rescan.
+   const book=/^Book - .+\.pdf$/i.test(path.basename(target));
+   result.workbooks.push(...data.workbooks);
+   result.pdfs.push(...(book?data.pdfs.map(pdf=>({...pdf,classBook:true})):data.pdfs));
+   Object.assign(result.files,data.files);
   }
   return result;
  }

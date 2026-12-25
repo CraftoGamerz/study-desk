@@ -20,6 +20,15 @@ export function linkProfile(id){
 const unwrap=({data,error})=>{if(error)throw error;return data};
 let info={},busy=false;
 function announce(){window.dispatchEvent(new Event('desk-library'))}
+export function useClassSync(){
+ const [,redraw]=useState(0);
+ useEffect(()=>{
+  const update=()=>redraw(x=>x+1);
+  window.addEventListener('desk-library',update);
+  return ()=>window.removeEventListener('desk-library',update);
+ },[]);
+ return {busy,error:info.error||info.classError,syncNow:()=>sync()};
+}
 async function sync(file,sem,defer=false){
  if(busy)return;
  busy=true;announce();
@@ -126,8 +135,8 @@ function IndividualSharing(){
 }
 
 export default function Sharing({room}){
- const [,redraw]=useState(0),[sem,setSem]=useState('4');
- useEffect(()=>{const update=()=>redraw(x=>x+1);window.addEventListener('desk-library',update);return()=>window.removeEventListener('desk-library',update)},[]);
+ const [sem,setSem]=useState('4');
+ useClassSync();
  return <section className="panel desk-cloud">
  <div className="cloud-title"><Cloud size={22}/><h2>{room&&!room.admin?"Class resources":"Source library"}</h2>
  <button className="button secondary" aria-label="Sync now" title="Sync now" disabled={busy} onClick={()=>sync()}><RefreshCw size={17}/></button></div>

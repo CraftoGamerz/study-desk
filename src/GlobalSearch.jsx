@@ -6,6 +6,7 @@ import {subjectQueues} from './videoStudy.mjs';
 import React,{useState,useMemo,useEffect,useRef} from 'react';
 import {tasksOf} from './model.mjs';
 import {globalRank} from './globalSearch.mjs';
+import {bookLabel,resumePage} from './bookFiles.mjs';
 const icons={Video:PlayCircle,Menu:LayoutGrid,Topic:Files,PDF:FileText,Book:BookOpen,Assignment:ListChecks,'Resume video':PlayCircle};
 export default function GlobalSearch({catalog,state,route}){
  const input=useRef(null);
@@ -25,9 +26,11 @@ export default function GlobalSearch({catalog,state,route}){
    title:r.title,detail:[r.sheetName,r.module&&'Module '+r.module].filter(Boolean).join(' \u00b7 '),
    kind:'Topic',topicId:r.id,url:'#view=library&book='+r.bookId+'&sheet='+r.sheetId+'&row='+r.id
   }));
-  const pdfs=catalog.pdfs.filter(p=>!p.historical&&(p.collection===scope||!/Semester/i.test(p.collection))).map(p=>({
-   title:p.title,detail:p.collection,kind:'PDF',url:'#view=reader&pdf='+p.id+'&page='+(state.reading?.[p.id]?.stopPage||1)
-  }));
+  const pdfs=catalog.pdfs.filter(p=>!p.historical&&(p.classBook||p.collection===scope||!/Semester/i.test(p.collection))).map(p=>{
+   const label=p.classBook?bookLabel(p):null;
+   return {title:label?[label.title,label.author].filter(Boolean).join(' - '):p.title,
+    detail:label?'Class books':p.collection,kind:'PDF',url:'#view=reader&pdf='+p.id+'&page='+resumePage(p,state)};
+  });
   const books=hidden?.includes('reading')?[]:[
    ...(catalog.workbooks.find(b=>b.id==='W10')?.sheets.find(s=>s.name==='Book library')?.rows.filter(r=>r.task)||[]),
    ...Object.entries(state.reading||{}).filter(([id])=>id.startsWith('book-')).map(([id,b])=>({id,title:b.title}))
@@ -36,7 +39,7 @@ export default function GlobalSearch({catalog,state,route}){
    title:a.title,detail:a.subject||'Assignment',kind:'Assignment',url:'#view=assignments&assignment='+a.id
   }));
   return [...topics,...pdfs,...books,...assignments];
- },[catalog,state.reading,state.assignments,scope,hidden]);
+ },[catalog,state.reading,state.lastRead,state.history,state.assignments,scope,hidden]);
  const watchId=route.get('watch'),mode=route.get('mode')||'classes';
  const results=useMemo(()=>{
   if(!open||!query.trim())return [];
